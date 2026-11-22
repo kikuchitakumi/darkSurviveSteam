@@ -6,12 +6,6 @@
 //  2. 画面（ui）を初期化する
 //  3. GameController を起動する
 // =============================================================
-import '@fontsource/shippori-mincho-b1/400.css';
-import '@fontsource/shippori-mincho-b1/700.css';
-import '@fontsource/shippori-mincho-b1/800.css';
-import '@fontsource/cinzel/400.css';
-import '@fontsource/cinzel/700.css';
-import '@fontsource/cinzel/900.css';
 import './styles/main.css';
 
 import { ui } from './view/ui';
@@ -26,6 +20,8 @@ function applyQuality(): void {
   document.documentElement.lang = settings.current.language;
 }
 applyQuality();
+// Web フォントは軽量モードでは読み込まない（端末の明朝体で表示）
+if (!LITE_MODE) void import('./fonts');
 // 軽量モード（?mobile=1）：CSS 側で重い演出を止める
 if (LITE_MODE) document.documentElement.dataset.lite = '1';
 bus.on('settingsChanged', applyQuality);

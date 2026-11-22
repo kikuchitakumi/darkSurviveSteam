@@ -37,8 +37,9 @@ import { isModalOpen } from '../components/Modal';
 import { enemyDesc, enemyName, itemName, statusDesc, statusName } from '../text';
 import { showPile } from '../panels/DeckViewer';
 import type { AmbientKind } from '../effects/Particles';
-import { BattleWorld } from '../three/BattleWorld';
-import { CardLayer } from '../three/CardLayer';
+import type { BattleWorld } from '../three/BattleWorld';
+import type { CardLayer } from '../three/CardLayer';
+import { three } from '../three/lazy';
 
 /** 表示用の参加者の状態 */
 interface VState {
@@ -125,8 +126,8 @@ export class BattleScene {
     stage.scene.append(this.root);
     // ---- 3D：背景の広間（敵の後ろ）と、カード（敵の手前・狙いの矢印の後ろ） ----
     const boss = combat.enemies.some((e) => e.def.kind === 'boss');
-    this.world = BattleWorld.attach(this.root, this.enemyLayer, { backdrop: opts.background, boss });
-    this.cardLayer = CardLayer.attach({ host: this.root, parent: this.root, before: this.arrow, handPitch: 8 });
+    this.world = three.BattleWorld?.attach(this.root, this.enemyLayer, { backdrop: opts.background, boss }) ?? null;
+    this.cardLayer = three.CardLayer?.attach({ host: this.root, parent: this.root, before: this.arrow, handPitch: 8 }) ?? null;
 
     // 初期の表示状態（Combat.start() の前に作るので、山札＝デッキ全体）
     this.vState.set('p', { hp: combat.playerHp, maxHp: combat.gs.maxHp, block: 0, statuses: {} });

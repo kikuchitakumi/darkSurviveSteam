@@ -14,8 +14,7 @@
 //
 // 実際の処理は各 Controller（Battle/Reward/Shop/Event/Treasure）に任せる。
 // =============================================================
-import { BattleWorld } from '@/view/three/BattleWorld';
-import { CardLayer } from '@/view/three/CardLayer';
+import { loadThree, three } from '@/view/three/lazy';
 import { Audio } from '@/core/AudioManager';
 import { Random } from '@/core/Random';
 import { Storage } from '@/core/Storage';
@@ -73,7 +72,8 @@ export class GameController {
   // =========================================================
   async boot(): Promise<void> {
     // 開発メニュー・Firebase で登録したカード・敵・イベントを読み込む（失敗しても同梱データで続行）
-    await Content.loadAll();
+    // 3D 描画（three.js）は別に読み込む（軽量モードでは読み込まない）
+    await Promise.all([Content.loadAll(), loadThree()]);
     await this.preload();
     await waitFirstClick();
     this.restoreHudHandlers();
@@ -110,8 +110,8 @@ export class GameController {
       Audio.playBgm('bgm_title');
       // タイトル画面にいる間に、戦闘で使う 3D 描画の下準備（シェーダー作り）を済ませておく
       window.setTimeout(() => {
-        BattleWorld.prewarm();
-        CardLayer.prewarm();
+        three.BattleWorld?.prewarm();
+        three.CardLayer?.prewarm();
       }, 1500);
       const meta = Storage.loadMeta();
       const choice = await showTitle({ hasSave: Storage.hasSave(), bestFloor: meta.bestFloor });

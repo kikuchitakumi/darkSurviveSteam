@@ -11,12 +11,12 @@ import type { DeckCard } from '@/model/GameState';
 import { h } from '../dom';
 import { createCardEl } from '../components/CardView';
 import { openModal, type ModalHandle } from '../components/Modal';
-import { CardLayer } from '../three/CardLayer';
+import { three } from '../three/lazy';
 
 /** 一覧のカードを 3D で描く（モーダルの本文の範囲だけ。閉じると自動で片付く） */
 function attach3D(m: ModalHandle, grid: HTMLElement): void {
   const wrap = m.el.parentElement;
-  if (wrap) CardLayer.attach({ host: grid, parent: wrap, clip: m.body });
+  if (wrap) three.CardLayer?.attach({ host: grid, parent: wrap, clip: m.body });
 }
 
 /** 種類 → コスト → 名前 の順に並べる */
