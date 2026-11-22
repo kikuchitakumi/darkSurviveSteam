@@ -25,7 +25,7 @@ import { settings } from '@/core/Settings';
 import { ui } from '../ui';
 import { createCardEl } from '../components/CardView';
 import { FrameBudget } from './frameBudget';
-import { IS_MOBILE } from '@/core/device';
+import { IS_MOBILE, LITE_MODE } from '@/core/device';
 import {
   BODY_D, CARD_H, CARD_W, FRONT_Z, TYPE_COLOR, artTexture, blobTexture, boxWall, buildEnvMap, frameMapsFor, gemMat, geometries, invisible,
   ironMetal, orbGlass, readDescTokens, renderCostNumber, renderFace, renderPlate, trimMetal,
@@ -341,7 +341,7 @@ export class CardLayer {
    * （作ったレンダラーは置き場に戻るので、最初の戦闘でカードを出した時に画面が止まらない）
    */
   static prewarm(): void {
-    if (pool.length || IS_MOBILE) return;
+    if (pool.length || IS_MOBILE || LITE_MODE) return;
     const rarities = ['basic', 'common', 'rare', 'legendary'];
     const defs = rarities.map((r) => CARDS.find((c) => c.rarity === r)).filter((c): c is CardDef => !!c);
     const host = document.createElement('div');
@@ -362,6 +362,7 @@ export class CardLayer {
 
   /** 作れなかった（WebGL が使えない）場合は null */
   static attach(opts: CardLayerOptions): CardLayer | null {
+    if (LITE_MODE) return null; // 軽量モードでは 3D を使わず CSS のカードで表示
     try {
       return new CardLayer(opts);
     } catch (e) {

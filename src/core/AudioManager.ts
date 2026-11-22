@@ -12,6 +12,7 @@ import { GAME_CONFIG } from '@/config/gameConfig';
 import { BGM, SE, type BgmKey, type SeKey, type SoundDef } from '@/data/audio';
 import { settings } from './Settings';
 import { bus } from './EventBus';
+import { LITE_MODE } from './device';
 
 class AudioManagerImpl {
   private ctx: AudioContext | null = null;
@@ -101,7 +102,8 @@ class AudioManagerImpl {
     if (!this.ctx) return;
     if (this.currentBgm?.key === key) return;
     const def: SoundDef = BGM[key];
-    if (def.stream) return this.playStreamBgm(key, fadeSec);
+    // 軽量モードでは短い曲も展開せずに流す（ループの継ぎ目がわずかに途切れることがある）
+    if (def.stream || LITE_MODE) return this.playStreamBgm(key, fadeSec);
     const buf = await this.load(def.file);
     if (!buf || this.wantedBgm !== key || this.currentBgm?.key === key) return;
     this.fadeOutCurrent(fadeSec);

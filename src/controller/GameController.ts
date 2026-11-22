@@ -50,6 +50,7 @@ import { runRewards } from './RewardController';
 import { runShop } from './ShopController';
 import { runEvent } from './EventController';
 import { runTreasure } from './TreasureController';
+import { LITE_MODE } from '@/core/device';
 
 type RouteResult = 'ok' | 'lost' | 'clear';
 
@@ -81,6 +82,8 @@ export class GameController {
 
   /** 画像の先読み（ローディング画面） */
   private async preload(): Promise<void> {
+    // 軽量モード（?mobile=1）では全画像を抱え込まないよう先読みしない（表示する時に読む）
+    if (LITE_MODE) return;
     const loader = showLoading();
     const paths = collectAllImagePaths();
     let done = 0;

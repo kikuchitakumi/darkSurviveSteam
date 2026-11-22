@@ -7,6 +7,7 @@
 // 画質設定（low/medium/high）で量を変え、Steam Deck でも重くならないようにする。
 // =============================================================
 import { settings } from '@/core/Settings';
+import { LITE_MODE } from '@/core/device';
 
 interface P {
   x: number; y: number; vx: number; vy: number;
@@ -20,7 +21,7 @@ export type AmbientKind = 'dust' | 'embers' | 'ash' | 'spores' | 'none';
 export class Particles {
   private ctx: CanvasRenderingContext2D;
   private list: P[] = [];
-  private ambient: AmbientKind = 'dust';
+  private ambient: AmbientKind = LITE_MODE ? 'none' : 'dust';
   private last = performance.now();
   private spawnAcc = 0;
 
@@ -36,7 +37,8 @@ export class Particles {
   }
 
   setAmbient(kind: AmbientKind): void {
-    this.ambient = kind;
+    // 軽量モードでは漂うパーティクルを出さない（ヒット時の火花などだけ残す）
+    this.ambient = LITE_MODE ? 'none' : kind;
   }
 
   /**

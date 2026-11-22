@@ -16,7 +16,7 @@ import { settings } from '@/core/Settings';
 import { ui } from '../ui';
 import { loadImage } from './cardAssets';
 import { FrameBudget } from './frameBudget';
-import { IS_MOBILE } from '@/core/device';
+import { IS_MOBILE, LITE_MODE } from '@/core/device';
 
 const W = 1920;
 const H = 1080;
@@ -298,7 +298,7 @@ export class BattleWorld {
    * （最初の戦闘に入った時に画面が止まらないようにする）
    */
   static prewarm(): void {
-    if (IS_MOBILE) return;
+    if (IS_MOBILE || LITE_MODE) return;
     if (shared && shared.aa === (settings.current.quality === 'high')) return;
     try {
       const w = new BattleWorld(document.createElement('div'), null, { backdrop: '' }, true);
@@ -309,6 +309,7 @@ export class BattleWorld {
   }
 
   static attach(parent: HTMLElement, before: Node | null, opts: BattleWorldOptions): BattleWorld | null {
+    if (LITE_MODE) return null; // 軽量モードでは 3D を使わず通常の背景で表示
     try {
       return new BattleWorld(parent, before, opts);
     } catch (e) {

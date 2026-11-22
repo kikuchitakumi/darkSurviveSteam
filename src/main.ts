@@ -18,6 +18,7 @@ import { ui } from './view/ui';
 import { GameController } from './controller/GameController';
 import { settings } from './core/Settings';
 import { bus } from './core/EventBus';
+import { LITE_MODE } from './core/device';
 
 /** 画質設定を <html> の属性に反映（CSS 側で演出の量を切り替える） */
 function applyQuality(): void {
@@ -25,6 +26,8 @@ function applyQuality(): void {
   document.documentElement.lang = settings.current.language;
 }
 applyQuality();
+// 軽量モード（?mobile=1）：CSS 側で重い演出を止める
+if (LITE_MODE) document.documentElement.dataset.lite = '1';
 bus.on('settingsChanged', applyQuality);
 
 ui.init(document.getElementById('app')!);
