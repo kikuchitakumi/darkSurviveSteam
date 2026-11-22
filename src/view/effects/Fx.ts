@@ -57,6 +57,7 @@ export class Fx {
 
   /** 斬撃エフェクト */
   slash(x: number, y: number, crit = false): void {
+    if (LITE_MODE) return; // 軽量モードでは省略
     const angle = -30 + Math.random() * 60;
     const el = h(`div.slash${crit ? '.slash-crit' : ''}`, { style: { left: `${x}px`, top: `${y}px`, transform: `translate(-50%,-50%) rotate(${angle}deg)` } });
     this.stage.fxLayer.append(el);
@@ -78,6 +79,7 @@ export class Fx {
 
   /** 衝撃波リング */
   ring(x: number, y: number, color = 'rgba(255,220,180,0.9)', size = 260): void {
+    if (LITE_MODE) return; // 軽量モードでは省略
     const el = h('div.fx-ring', { style: { left: `${x}px`, top: `${y}px`, borderColor: color, width: `${size}px`, height: `${size}px` } });
     this.stage.fxLayer.append(el);
     animate(el, [{ transform: 'translate(-50%,-50%) scale(0.1)', opacity: 1 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 0 }], { duration: 450, easing: 'ease-out' }).then(() => el.remove());

@@ -301,3 +301,12 @@
   pointer-events: none;
 }
 .card-gl-canvas { z-index: 5; }
+
+/* ---------- 軽量モード（?mobile=1）：カードを平らにする ----------
+   立体（preserve-3d と奥行きの translate）のままだと、iPhone の Safari はカード1枚の中の部品
+   （枠・絵・文字・箔…）をそれぞれ別の層として描くため、手札や山札一覧でメモリを大量に使って落ちる。 */
+[data-lite] .card-tilt { transform-style: flat; transform: none; transition: none; }
+[data-lite] .card-tilt *,
+[data-lite] .card-tilt *::before,
+[data-lite] .card-tilt *::after { translate: none !important; transform-style: flat !important; }
+[data-lite] .card-foil { display: none !important; }
