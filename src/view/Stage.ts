@@ -76,10 +76,17 @@ export class Stage {
       }
     }, true);
     this.fit();
+    if (LITE_MODE) this.setupPinchZoom();
   }
 
   private fitW = 0;
   private fitH = 0;
+  /** 画面に収める拡大率（ズーム前） */
+  private fitScale = 1;
+  /** 軽量モードのゲーム内ズーム（1 = 画面に収まる大きさ）と、ずらし量（画面 px） */
+  private zoom = 1;
+  private panX = 0;
+  private panY = 0;
 
   /** ウィンドウに合わせて拡大縮小 */
   fit(): void {
@@ -92,10 +99,84 @@ export class Stage {
     if (vw === this.fitW && vh === this.fitH) return;
     this.fitW = vw;
     this.fitH = vh;
-    this.scale = Math.min(vw / W, vh / H);
-    const x = (vw - W * this.scale) / 2;
-    const y = (vh - H * this.scale) / 2;
+    this.fitScale = Math.min(vw / W, vh / H);
+    this.applyTransform();
+  }
+
+  /** 拡大率・位置を反映（ズーム中は画面からはみ出さない範囲にずらす） */
+  private applyTransform(): void {
+    const W = GAME_CONFIG.STAGE_WIDTH;
+    const H = GAME_CONFIG.STAGE_HEIGHT;
+    const vw = this.fitW;
+    const vh = this.fitH;
+    this.scale = this.fitScale * this.zoom;
+    const sw = W * this.scale;
+    const sh = H * this.scale;
+    // 画面より小さい向きは中央寄せ、大きい向きは端が画面の内側に入らない範囲でずらせる
+    const clampPan = (pan: number, size: number, view: number) => {
+      if (size <= view) return 0;
+      const max = (size - view) / 2;
+      return Math.max(-max, Math.min(max, pan));
+    };
+    this.panX = clampPan(this.panX, sw, vw);
+    this.panY = clampPan(this.panY, sh, vh);
+    const x = (vw - sw) / 2 + this.panX;
+    const y = (vh - sh) / 2 + this.panY;
     this.el.style.transform = `translate(${x}px, ${y}px) scale(${this.scale})`;
+  }
+
+  /**
+   * 軽量モード（?mobile=1）用：ブラウザのズームの代わりに、ゲームの中で2本指のピンチ拡大・移動をする。
+   * ブラウザのズームはページ全体を拡大した解像度で描き直すため、iPhone ではメモリ不足で落ちてしまう。
+   * こちらは画面に見えている範囲だけを描くので軽い。拡大は最大 MAX_ZOOM 倍まで。
+   */
+  private setupPinchZoom(): void {
+    const MAX_ZOOM = 2.5;
+    // ブラウザ自体のズームは止める（スクロールはできる）
+    document.documentElement.style.touchAction = 'pan-x pan-y';
+    const stop = (e: Event) => e.preventDefault();
+    document.addEventListener('gesturestart', stop, { passive: false });
+    document.addEventListener('gesturechange', stop, { passive: false });
+    // ピンチ直後の指離れでボタン等が押されないようにする
+    let pinchedAt = -1e9;
+    document.addEventListener('click', (e) => {
+      if (performance.now() - pinchedAt < 400) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+    let start: { d: number; mx: number; my: number; zoom: number; panX: number; panY: number } | null = null;
+    const info = (t: TouchList) => {
+      const a = t[0];
+      const b = t[1];
+      return { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, mx: (a.clientX + b.clientX) / 2, my: (a.clientY + b.clientY) / 2 };
+    };
+    document.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 2) return;
+      const i = info(e.touches);
+      start = { ...i, zoom: this.zoom, panX: this.panX, panY: this.panY };
+    }, { passive: true });
+    document.addEventListener('touchmove', (e) => {
+      if (!start || e.touches.length !== 2) return;
+      e.preventDefault();
+      const i = info(e.touches);
+      const zoom = Math.max(1, Math.min(MAX_ZOOM, start.zoom * (i.d / start.d)));
+      const k = zoom / start.zoom;
+      // 指の間の点が、指と一緒に動くようにずらす（画面中央を基準にした座標で計算）
+      const cx = this.fitW / 2;
+      const cy = this.fitH / 2;
+      this.zoom = zoom;
+      this.panX = i.mx - cx - (start.mx - cx - start.panX) * k;
+      this.panY = i.my - cy - (start.my - cy - start.panY) * k;
+      if (zoom < 1.03) this.zoom = 1;
+      pinchedAt = performance.now();
+      this.applyTransform();
+    }, { passive: false });
+    const end = (e: TouchEvent) => {
+      if (e.touches.length < 2) start = null;
+    };
+    document.addEventListener('touchend', end, { passive: true });
+    document.addEventListener('touchcancel', end, { passive: true });
   }
 
   /** 背景画像を切り替える（クロスフェード） */
