@@ -6,6 +6,7 @@
 // 数字のポップ・ヒットストップ・画面揺れを丁寧に重ねている。
 // =============================================================
 import { settings } from '@/core/Settings';
+import { LITE_MODE } from '@/core/device';
 import { animate, h, wait } from '../dom';
 import type { Stage } from '../Stage';
 import type { Particles } from './Particles';
@@ -15,7 +16,8 @@ export class Fx {
 
   /** 画面揺れ（オプションでOFFにできる） */
   shake(power = 1, ms = 320): void {
-    if (!settings.current.screenShake) return;
+    // 軽量モードでは揺らさない（背景と画面全体を動かすため、ズーム中だとメモリ不足で落ちる）
+    if (!settings.current.screenShake || LITE_MODE) return;
     const p = 14 * power;
     const frames: Keyframe[] = [];
     for (let i = 0; i < 8; i++) {

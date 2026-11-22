@@ -92,6 +92,12 @@ export function animate(el: Element, keyframes: Keyframe[] | PropertyIndexedKeyf
   const o: KeyframeAnimationOptions = typeof opts === 'number' ? { duration: opts } : { ...opts };
   if (typeof o.duration === 'number') o.duration = o.duration / SPEED;
   if (typeof o.delay === 'number') o.delay = o.delay / SPEED;
+  // 軽量モード：画面の大部分を覆う要素（全画面の暗幕・報酬画面など）は動かさず一瞬で終わらせる。
+  // 大きな要素を動かすと、ズーム中は拡大した解像度で丸ごと描き直すため、メモリ不足で落ちてしまう。
+  if (LITE_MODE && el instanceof HTMLElement && el.offsetWidth * el.offsetHeight > 900 * 500) {
+    o.duration = 0;
+    o.delay = 0;
+  }
   const a = el.animate(keyframes, o);
   return a.finished.then(() => undefined).catch(() => undefined);
 }

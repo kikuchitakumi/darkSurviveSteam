@@ -148,6 +148,9 @@ img { -webkit-user-drag: none; user-select: none; }
 /* ---------- 軽量モード（?mobile=1）：重ね合わせ・ぼかし・常時アニメを止めてメモリと描画負荷を抑える ---------- */
 [data-lite] .grain { display: none; }
 [data-lite] .bg-drift { animation: none; }
+/* 背景の切り替えはフェードせず一瞬で（大きな画像2枚を重ねて動かさない） */
+[data-lite] .bg-image { transition: none; inset: 0; }
+[data-lite] .layer-transition { transition-duration: 0.2s; }
 [data-lite] .layer-bg { transform: none; }
 [data-lite] .bg-tint { mix-blend-mode: normal; opacity: 0.5; }
 [data-lite] * {

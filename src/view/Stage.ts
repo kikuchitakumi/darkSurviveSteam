@@ -110,7 +110,8 @@ export class Stage {
     this.bg.append(layer);
     requestAnimationFrame(() => layer.classList.add('visible'));
     const olds = Array.from(this.bg.children).slice(0, -1);
-    setTimeout(() => olds.forEach((o) => o.remove()), 900);
+    // 軽量モードでは古い背景をすぐ捨てる（大きな画像を2枚抱えない）
+    setTimeout(() => olds.forEach((o) => o.remove()), LITE_MODE ? 50 : 900);
   }
 
   /** 暗転 → 処理 → 明転 */
