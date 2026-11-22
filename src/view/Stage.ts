@@ -74,13 +74,23 @@ export class Stage {
     this.fit();
   }
 
+  private fitW = 0;
+  private fitH = 0;
+
   /** ウィンドウに合わせて拡大縮小 */
   fit(): void {
     const W = GAME_CONFIG.STAGE_WIDTH;
     const H = GAME_CONFIG.STAGE_HEIGHT;
-    this.scale = Math.min(window.innerWidth / W, window.innerHeight / H);
-    const x = (window.innerWidth - W * this.scale) / 2;
-    const y = (window.innerHeight - H * this.scale) / 2;
+    // window.innerWidth はスマホでピンチズームすると変わってしまう（＝ズームのたびに縮小し直して
+    // 画面全体を描き直し、メモリ不足で再読み込みされる）。ズームで変わらない画面の大きさを使う。
+    const vw = document.documentElement.clientWidth || window.innerWidth;
+    const vh = document.documentElement.clientHeight || window.innerHeight;
+    if (vw === this.fitW && vh === this.fitH) return;
+    this.fitW = vw;
+    this.fitH = vh;
+    this.scale = Math.min(vw / W, vh / H);
+    const x = (vw - W * this.scale) / 2;
+    const y = (vh - H * this.scale) / 2;
     this.el.style.transform = `translate(${x}px, ${y}px) scale(${this.scale})`;
   }
 

@@ -150,4 +150,19 @@ img { -webkit-user-drag: none; user-select: none; }
 [data-lite] .bg-drift { animation: none; }
 [data-lite] .layer-bg { transform: none; }
 [data-lite] .bg-tint { mix-blend-mode: normal; opacity: 0.5; }
-[data-lite] * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+[data-lite] * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  /* 影・発光（drop-shadow）はズームした解像度ぶんの作業用メモリを要素ごとに使うため、全部切る */
+  filter: none !important;
+  mix-blend-mode: normal !important;
+  will-change: auto !important;
+}
+/* 「使えない・押せない」を表す見た目だけは残す */
+[data-lite] .card.in-hand.unplayable,
+[data-lite] .end-turn-btn:disabled,
+[data-lite] .ds-btn:disabled,
+[data-lite] .scene-obj.locked .scene-obj-img,
+[data-lite] .shop-item.sold,
+[data-lite] .intent[data-type='stun'] { filter: grayscale(0.85) brightness(0.6) !important; }
+[data-lite] .hud-key:not(.has) { filter: grayscale(1) !important; }
