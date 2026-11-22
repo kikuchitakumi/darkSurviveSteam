@@ -27,6 +27,8 @@ export class Particles {
 
   constructor(private canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext('2d')!;
+    // 軽量モードではパーティクルを一切描かない（毎フレームの処理も止める）
+    if (LITE_MODE) return;
     requestAnimationFrame((t) => this.loop(t));
   }
 
@@ -46,6 +48,7 @@ export class Particles {
    * @param kind hit=火花 / blood=血 / heal=回復の光 / block=青い破片 / death=黒い霧 / gold=金貨のきらめき
    */
   burst(x: number, y: number, kind: 'hit' | 'blood' | 'heal' | 'block' | 'death' | 'gold' | 'buff' | 'debuff', power = 1): void {
+    if (LITE_MODE) return;
     const n = Math.round((kind === 'death' ? 60 : 26) * power * Math.max(0.35, this.density));
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;

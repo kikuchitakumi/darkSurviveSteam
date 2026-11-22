@@ -157,6 +157,9 @@ img { -webkit-user-drag: none; user-select: none; }
   filter: none !important;
   mix-blend-mode: normal !important;
   will-change: auto !important;
+  /* ずっと繰り返す演出（光る・揺れる・点滅）は1回で止める */
+  animation-iteration-count: 1 !important;
+  box-shadow: none !important;
 }
 /* 「使えない・押せない」を表す見た目だけは残す */
 [data-lite] .card.in-hand.unplayable,

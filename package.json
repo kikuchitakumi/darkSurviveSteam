@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "gen:images": "tsx tools/generate-placeholders.ts",
     "gen:audio": "tsx tools/generate-audio.ts",
+    "gen:lite": "tsx tools/generate-lite-images.ts",
     "gen:all": "npm run gen:images && npm run gen:audio && npm run assets:list && npm run art:prompts",
     "assets:list": "tsx tools/asset-list.ts",
     "sim": "tsx tools/simulate.ts",

@@ -8,6 +8,8 @@
 import { GAME_CONFIG } from '@/config/gameConfig';
 import { Audio } from '@/core/AudioManager';
 import type { SeKey } from '@/data/audio';
+import { LITE_MODE } from '@/core/device';
+import { LITE_IMAGES } from '@/data/liteImages';
 
 type Child = Node | string | number | null | undefined | false;
 type Props = Partial<Omit<HTMLElement, 'style' | 'dataset'>> & {
@@ -63,6 +65,8 @@ export const localImageUrls = new Map<string, string>();
 export function asset(path: string): string {
   if (/^(https?:|data:|blob:)/.test(path)) return path;
   if (path.startsWith('idb:')) return localImageUrls.get(path) ?? '';
+  // 軽量モード（?mobile=1）では、縮小版（tools/generate-lite-images.ts で作成）があればそちらを使う
+  if (LITE_MODE && LITE_IMAGES.has(path)) return `${GAME_CONFIG.ASSET_ROOT}/images_lite/${path.slice('images/'.length)}.webp`;
   return `${GAME_CONFIG.ASSET_ROOT}/${path}`;
 }
 

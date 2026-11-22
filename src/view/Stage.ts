@@ -16,6 +16,7 @@
 //   transition… 画面切り替えの暗転
 // =============================================================
 import { GAME_CONFIG } from '@/config/gameConfig';
+import { LITE_MODE } from '@/core/device';
 import { asset, h, wait } from './dom';
 
 export class Stage {
@@ -40,7 +41,10 @@ export class Stage {
     this.root = root;
     this.bg = h('div.layer.layer-bg');
     this.scene = h('div.layer.layer-scene');
-    this.fxCanvas = h<'canvas'>('canvas.layer.layer-fx', { width: GAME_CONFIG.STAGE_WIDTH, height: GAME_CONFIG.STAGE_HEIGHT });
+    // 軽量モードではパーティクルを描かないので、画面全体分（約8MB）の canvas を持たない
+    this.fxCanvas = LITE_MODE
+      ? h<'canvas'>('canvas.layer.layer-fx', { width: 1, height: 1, style: { display: 'none' } })
+      : h<'canvas'>('canvas.layer.layer-fx', { width: GAME_CONFIG.STAGE_WIDTH, height: GAME_CONFIG.STAGE_HEIGHT });
     this.fxLayer = h('div.layer.layer-fx-dom');
     this.overlay = h('div.layer.layer-overlay', {}, [h('div.vignette'), h('div.grain'), h('div.hurt-flash'), h('div.lowhp-pulse')]);
     this.hud = h('div.layer.layer-hud');
