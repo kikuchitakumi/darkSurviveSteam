@@ -7,6 +7,7 @@
 // =============================================================
 import { GAME_CONFIG } from '@/config/gameConfig';
 import { Audio } from '@/core/AudioManager';
+import { IS_MOBILE, LITE_MODE } from '@/core/device';
 import { IMAGES } from '@/data/images';
 import { t } from '@/i18n';
 import { animate, button, clear, h } from '../dom';
@@ -58,7 +59,7 @@ export function showTitle(opts: { hasSave: boolean; bestFloor: number }): Promis
     const footer = h('div.title-footer', {}, [
       opts.bestFloor > 0 ? h('div.title-best', {}, t('title.best', { n: opts.bestFloor })) : null,
       h('div.title-version', {}, [
-        GAME_CONFIG.DEBUG ? h('span.title-source-updated', {}, t('title.sourceUpdated', { date: sourceUpdatedText() })) : null,
+        GAME_CONFIG.DEBUG || IS_MOBILE || LITE_MODE ? h('span.title-source-updated', {}, t('title.sourceUpdated', { date: sourceUpdatedText() })) : null,
         `v${GAME_CONFIG.VERSION}`,
       ]),
     ]);
