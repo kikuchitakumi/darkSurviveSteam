@@ -18,6 +18,12 @@ export interface ChoiceOption {
   cls?: string;
 }
 
+/** タップしても文字送りしない（それ自体を押す）要素 */
+const INTERACTIVE = [
+  'button', 'a', 'input', 'select', 'textarea', '.ds-btn', '.msg-choices',
+  '.scene-obj', '.card', '.enemy', '.layer-hud > *', '.layer-modal > *', '[data-no-advance]',
+].join(',');
+
 export class MessageBox {
   private box: HTMLElement;
   private nameEl: HTMLElement;
@@ -25,6 +31,8 @@ export class MessageBox {
   private choicesEl: HTMLElement;
   private cursor: HTMLElement;
   private skipRequested = false;
+  /** 1文字ずつ表示している途中か */
+  private typing = false;
   private advanceResolver: (() => void) | null = null;
 
   constructor(layer: HTMLElement) {
@@ -34,7 +42,14 @@ export class MessageBox {
     this.choicesEl = h('div.msg-choices');
     this.box = h('div.msg-box', {}, [this.nameEl, this.textEl, this.cursor]);
     layer.append(this.choicesEl, this.box);
-    this.box.addEventListener('click', () => this.advance());
+    // 画面のどこをタップしても文字送りできる（ボタン・扉・カードなど、押せる物の上は除く）
+    const stage = layer.parentElement ?? layer;
+    stage.addEventListener('click', (e) => {
+      if (!this.isVisible() || !(this.typing || this.advanceResolver)) return;
+      const t = e.target as HTMLElement;
+      if (t.closest(INTERACTIVE)) return;
+      this.advance();
+    });
     window.addEventListener('keydown', (e) => {
       if ((e.key === 'Enter' || e.key === ' ') && this.isVisible()) {
         e.preventDefault();
@@ -80,6 +95,7 @@ export class MessageBox {
     this.skipRequested = false;
     const speed = settings.current.textSpeed;
     let count = 0;
+    this.typing = true;
     for (const ch of text) {
       if (this.skipRequested) {
         this.textEl.textContent = text;
@@ -89,6 +105,7 @@ export class MessageBox {
       if (ch.trim() && count++ % 2 === 0) Audio.play('se_text', { vary: true });
       await new Promise((r) => setTimeout(r, ch === '。' || ch === '…' || ch === '\n' ? speed * 4 : speed));
     }
+    this.typing = false;
     this.skipRequested = false;
     if (opts.wait !== false) {
       this.cursor.classList.add('visible');
