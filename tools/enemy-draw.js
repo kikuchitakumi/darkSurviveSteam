@@ -2015,6 +2015,178 @@
     blob: { kind: 'mass' },
   };
 
+  // ---------------------------------------------------------
+  // 仕上げ（全ての敵に共通）：のっぺりした塗りを、重い陰影と逆光のある絵に寄せる
+  //   1. 体を下に行くほど闇に沈める（上からの光・足元は暗い）
+  //   2. 汚れ・錆・ざらつきの質感を乗せる
+  //   3. 背後からの逆光（リムライト）で輪郭の上側・左右を光らせる
+  //   4. 目・炎など明るい所をにじませて発光させる（ブルーム）
+  //   5. 全体のコントラストを上げ、彩度を少し落として重さを出す
+  // 画像を作る時に一度だけ行う処理なので、ゲーム中の重さには影響しない。
+  // ---------------------------------------------------------
+  function finishEnemy(D) {
+    const { ctx, L, r } = D;
+    const cv = ctx.canvas;
+    const W = cv.width;
+    const H = cv.height;
+    const k = W / D.w; // 実ピクセル / 設計上の大きさ
+    const mk = () => {
+      const c = document.createElement('canvas');
+      c.width = W;
+      c.height = H;
+      return [c, c.getContext('2d')];
+    };
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+    // ---- 体の形（不透明な部分だけ。霧や影は含めない） ----
+    const src = ctx.getImageData(0, 0, W, H);
+    const [maskC, mctx] = mk();
+    const md = mctx.createImageData(W, H);
+    let top = H;
+    let bottom = 0;
+    for (let i = 0; i < src.data.length; i += 4) {
+      if (src.data[i + 3] >= 225) {
+        md.data[i + 3] = 255;
+        const y = (i / 4 / W) | 0;
+        if (y < top) top = y;
+        if (y > bottom) bottom = y;
+      }
+    }
+    mctx.putImageData(md, 0, 0);
+    if (bottom <= top) {
+      ctx.restore();
+      return;
+    }
+    const bodyH = bottom - top;
+    const masked = (draw) => {
+      const [c, x] = mk();
+      draw(x);
+      x.globalCompositeOperation = 'destination-in';
+      x.drawImage(maskC, 0, 0);
+      return c;
+    };
+
+    // ---- 1. 陰影：上は明るく、下ほど闇へ。中央にわずかな光だまり ----
+    const shade = masked((x) => {
+      const g = x.createLinearGradient(0, top, 0, bottom);
+      g.addColorStop(0, 'rgba(0,0,0,0)');
+      g.addColorStop(0.4, 'rgba(0,0,0,0.08)');
+      g.addColorStop(0.8, 'rgba(0,0,0,0.32)');
+      g.addColorStop(1, 'rgba(0,0,0,0.5)');
+      x.fillStyle = g;
+      x.fillRect(0, 0, W, H);
+      const rg = x.createRadialGradient(W / 2, top + bodyH * 0.3, 0, W / 2, top + bodyH * 0.3, W * 0.62);
+      rg.addColorStop(0, 'rgba(0,0,0,0)');
+      rg.addColorStop(1, 'rgba(0,0,0,0.25)');
+      x.fillStyle = rg;
+      x.fillRect(0, 0, W, H);
+    });
+    ctx.drawImage(shade, 0, 0);
+
+    // ---- 2. 質感：大きな汚れのむら＋細かいざらつき ----
+    const grime = masked((x) => {
+      x.fillStyle = '#fff';
+      x.fillRect(0, 0, W, H);
+      for (let i = 0; i < 70; i++) {
+        const cx = r() * W;
+        const cy = top + r() * bodyH;
+        const rad = (8 + r() * 40) * k;
+        const g = x.createRadialGradient(cx, cy, 0, cx, cy, rad);
+        const a = 0.08 + r() * 0.16;
+        g.addColorStop(0, `rgba(40,24,16,${a})`);
+        g.addColorStop(1, 'rgba(40,24,16,0)');
+        x.fillStyle = g;
+        x.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
+      }
+      const n = x.getImageData(0, 0, W, H);
+      for (let i = 0; i < n.data.length; i += 4) {
+        const v = (Math.random() - 0.5) * 34;
+        n.data[i] = Math.max(0, Math.min(255, n.data[i] + v));
+        n.data[i + 1] = Math.max(0, Math.min(255, n.data[i + 1] + v));
+        n.data[i + 2] = Math.max(0, Math.min(255, n.data[i + 2] + v));
+      }
+      x.putImageData(n, 0, 0);
+    });
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.drawImage(grime, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+
+    // ---- 3. 逆光：輪郭の上側（太め）と左右（細め）を、ゾーンの光の色で光らせる ----
+    const edge = (dx, dy) => {
+      const [c, x] = mk();
+      x.drawImage(maskC, 0, 0);
+      x.globalCompositeOperation = 'destination-out';
+      x.drawImage(maskC, dx, dy);
+      return c;
+    };
+    const rim = mk();
+    const rx = rim[1];
+    rx.drawImage(edge(0, 7 * k), 0, 0);
+    rx.globalAlpha = 0.75;
+    rx.drawImage(edge(4 * k, 2 * k), 0, 0);
+    rx.drawImage(edge(-4 * k, 2 * k), 0, 0);
+    rx.globalAlpha = 1;
+    rx.globalCompositeOperation = 'source-in';
+    rx.fillStyle = rgba(L.rim, 1);
+    rx.fillRect(0, 0, W, H);
+    // 上の方ほど強く（足元は闇に沈めたまま）
+    rx.globalCompositeOperation = 'destination-in';
+    const fade = rx.createLinearGradient(0, top, 0, bottom);
+    fade.addColorStop(0, 'rgba(0,0,0,1)');
+    fade.addColorStop(0.6, 'rgba(0,0,0,0.55)');
+    fade.addColorStop(1, 'rgba(0,0,0,0.1)');
+    rx.fillStyle = fade;
+    rx.fillRect(0, 0, W, H);
+    const rimSoft = masked((x) => {
+      x.filter = `blur(${1.2 * k}px)`;
+      x.drawImage(rim[0], 0, 0);
+      x.filter = 'none';
+      x.drawImage(rim[0], 0, 0);
+    });
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.drawImage(rimSoft, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+
+    // ---- 4. 発光：明るく色の濃い所（目・炎・火の粉）をにじませる ----
+    const cur = ctx.getImageData(0, 0, W, H);
+    const [bc, bx] = mk();
+    const bd = bx.createImageData(W, H);
+    for (let i = 0; i < cur.data.length; i += 4) {
+      const R = cur.data[i];
+      const G = cur.data[i + 1];
+      const B = cur.data[i + 2];
+      const A = cur.data[i + 3];
+      const mx = Math.max(R, G, B);
+      const mn = Math.min(R, G, B);
+      if (A > 120 && mx > 200 && mx - mn > 70) {
+        bd.data[i] = R;
+        bd.data[i + 1] = G;
+        bd.data[i + 2] = B;
+        bd.data[i + 3] = 255;
+      }
+    }
+    bx.putImageData(bd, 0, 0);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.filter = `blur(${5 * k}px)`;
+    ctx.drawImage(bc, 0, 0);
+    ctx.filter = `blur(${16 * k}px)`;
+    ctx.globalAlpha = 0.8;
+    ctx.drawImage(bc, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.filter = 'none';
+    ctx.globalCompositeOperation = 'source-over';
+
+    // ---- 5. 色調：コントラストを上げ、彩度を少し落とす ----
+    const graded = masked((x) => {
+      x.filter = 'contrast(1.2) saturate(0.85)';
+      x.drawImage(cv, 0, 0);
+    });
+    ctx.drawImage(graded, 0, 0);
+
+    ctx.restore();
+  }
+
   window.drawEnemyArt = function (ctx, w, h, spec) {
     const r = rng(hash(spec.id || spec.path));
     const L = ZONE_LIGHT[Math.max(0, Math.min(4, (spec.zone || 1) - 1))];
@@ -2034,5 +2206,6 @@
       case 'devourer': devourer(D, d); break;
       default: mass(D, d);
     }
+    finishEnemy(D);
   };
 })();

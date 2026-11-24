@@ -17,7 +17,7 @@ import { dirname, extname, join } from 'node:path';
 
 const SRC = 'public/assets';
 /** フォルダごとの縮小率（元の何倍の大きさにするか） */
-const SCALE: Record<string, number> = { bg: 0.4, enemies: 0.5, cards: 0.5, objects: 0.5 };
+const SCALE: Record<string, number> = { bg: 0.4, enemies: 0.75, cards: 0.5, objects: 0.5 };
 const QUALITY = 0.6;
 
 const files: string[] = [];
