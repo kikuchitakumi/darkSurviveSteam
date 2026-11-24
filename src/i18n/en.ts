@@ -100,6 +100,7 @@ export const en: Partial<Record<I18nKey, string>> & Record<string, string> = {
   'battle.turn': 'Turn {n}',
   'battle.notEnoughAp': 'Not enough AP!',
   'battle.selectTarget': 'Select a target',
+  'battle.swipeToPlay': 'Swipe up to play',
   'battle.selectExhaust': 'Select {n} card(s) to exhaust',
   'battle.selectReduceCost': 'Select a card to reduce its cost',
   'battle.drawPile': 'Draw',

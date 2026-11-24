@@ -220,3 +220,6 @@
 .card-back-fly img { width: 120px; }
 .item-use-fly { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 30px; font-weight: 800; text-shadow: 0 2px 6px #000; }
 .item-use-fly img { width: 140px; height: 140px; object-fit: contain; filter: drop-shadow(0 0 24px rgba(255, 220, 150, 0.8)); }
+
+/* タッチ：カードの上下スワイプをブラウザのスクロールに取られないようにする */
+.battle-scene { touch-action: none; }

@@ -101,6 +101,8 @@ export class BattleScene {
   private targeting: { uid: string; resolve?: (i: number | null) => void } | null = null;
   private hoverEnemy: number | null = null;
   private hoveredCard: string | null = null;
+  /** タッチ操作：タップで拡大表示中のカード（上へスワイプで使用） */
+  private focusedCard: string | null = null;
   private choosing: { count: number; picked: Set<string>; candidates: string[]; resolve: (uids: string[]) => void } | null = null;
   private keyHandler: (e: KeyboardEvent) => void;
   private moveHandler: (e: PointerEvent) => void;
@@ -148,6 +150,8 @@ export class BattleScene {
     this.root.addEventListener('click', (e) => {
       // 敵以外をクリックしたら狙いをキャンセル
       if (this.targeting && !(e.target as HTMLElement).closest('.enemy')) this.cancelTargeting();
+      // カード以外をタップしたら拡大表示をやめる
+      if (this.focusedCard && !(e.target as HTMLElement).closest('.card')) this.unfocusCard();
     });
   }
 
@@ -413,7 +417,8 @@ export class BattleScene {
     const n = uids.length;
     const spacing = Math.min(168, 1050 / Math.max(1, n));
     const mid = (n - 1) / 2;
-    const hoverIdx = this.hoveredCard ? uids.indexOf(this.hoveredCard) : -1;
+    const focusIdx = this.focusedCard ? uids.indexOf(this.focusedCard) : -1;
+    const hoverIdx = focusIdx >= 0 ? focusIdx : this.hoveredCard ? uids.indexOf(this.hoveredCard) : -1;
     uids.forEach((uid, i) => {
       const el = this.cardEls.get(uid)!;
       if (el.classList.contains('dragging')) return;
@@ -425,12 +430,18 @@ export class BattleScene {
       let z = 10 + i;
       const isTarget = this.targeting?.uid === uid;
       if (hoverIdx >= 0 && !isTarget) {
-        if (i === hoverIdx) {
+        if (i === hoverIdx && focusIdx >= 0) {
+          // タップで拡大（スマホで文字が読める大きさ）
+          y = HAND_Y - 330;
+          rot = 0;
+          scale = 1.9;
+          z = 100;
+        } else if (i === hoverIdx) {
           y = HAND_Y - 120;
           rot = 0;
           scale = 1.32;
           z = 100;
-        } else x += (i < hoverIdx ? -1 : 1) * 46;
+        } else x += (i < hoverIdx ? -1 : 1) * (focusIdx >= 0 ? 110 : 46);
       }
       if (isTarget) {
         x = 960;
@@ -446,13 +457,14 @@ export class BattleScene {
   }
 
   private attachCardInput(el: HTMLElement, uid: string): void {
-    el.addEventListener('pointerenter', () => {
-      if (this.targeting) return;
+    el.addEventListener('pointerenter', (e) => {
+      if (this.targeting || e.pointerType === 'touch') return;
       this.hoveredCard = uid;
       Audio.play('se_hover', { volume: 0.6 });
       this.layoutHand();
     });
-    el.addEventListener('pointerleave', () => {
+    el.addEventListener('pointerleave', (e) => {
+      if (e.pointerType === 'touch') return;
       if (this.hoveredCard === uid) this.hoveredCard = null;
       this.layoutHand();
     });
@@ -475,9 +487,24 @@ export class BattleScene {
     let dragging = false;
     const def = getCard(this.combat.hand.find((c) => c.uid === uid)?.cardId ?? '');
     const needsTarget = def.target === 'enemy' && this.combat.aliveEnemies.length > 1;
+    // タッチ：タップ＝拡大して見る／上へスワイプ＝使う（見たいだけのカードが勝手に発動しないように）
+    const touch = down.pointerType === 'touch';
 
     const move = (e: PointerEvent) => {
       const dist = Math.hypot(e.clientX - startX, e.clientY - startY);
+      if (touch && !dragging) {
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        // 横になぞったら、指の下のカードを拡大表示に切り替える
+        if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy)) {
+          const under = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('.card.in-hand');
+          const u = under ? this.uidOfCardEl(under) : null;
+          if (u && u !== this.focusedCard) this.focusCard(u);
+          return;
+        }
+        // 上へ十分動かしたら「使う」操作の開始
+        if (!(dy < -16 && Math.abs(dy) > Math.abs(dx))) return;
+      }
       if (!dragging && dist > 12) {
         dragging = true;
         if (!this.checkPlayable(uid)) return finish();
@@ -493,6 +520,12 @@ export class BattleScene {
     };
     const up = (e: PointerEvent) => {
       finish();
+      if (!dragging && touch) {
+        // タップ：拡大表示（もう一度タップで戻す）
+        if (this.focusedCard === uid) this.unfocusCard();
+        else this.focusCard(uid);
+        return;
+      }
       if (!dragging) {
         // クリック
         if (!this.checkPlayable(uid)) return;
@@ -501,7 +534,8 @@ export class BattleScene {
         return;
       }
       if (needsTarget) {
-        // ドラッグで狙っていた場合：敵の上で離せば使用
+        // ドラッグで狙っていた場合：敵の上で離せば使用（離さなければ、敵をタップして選べる）
+        if (touch) this.setHoverEnemy(this.enemyIndexAt(e.clientX, e.clientY));
         if (this.hoverEnemy !== null) this.clickEnemy(this.hoverEnemy);
         return;
       }
@@ -510,12 +544,50 @@ export class BattleScene {
       if (p.y < 720) this.requestPlay(uid, def.target === 'enemy' ? this.combat.aliveEnemies[0]?.index ?? null : null);
       else this.layoutHand();
     };
+    const cancel = () => {
+      finish();
+      if (dragging && !needsTarget) {
+        el.classList.remove('dragging', 'will-play');
+        this.layoutHand();
+      }
+    };
     const finish = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', cancel);
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', cancel);
+  }
+
+  /** タッチ：カードを拡大表示する */
+  private focusCard(uid: string): void {
+    this.focusedCard = uid;
+    Audio.play('se_hover', { volume: 0.6 });
+    this.hintEl.textContent = t('battle.swipeToPlay');
+    this.hintEl.classList.add('visible');
+    this.layoutHand();
+  }
+
+  private unfocusCard(): void {
+    if (!this.focusedCard) return;
+    this.focusedCard = null;
+    if (!this.targeting && !this.choosing) this.hintEl.classList.remove('visible');
+    this.layoutHand();
+  }
+
+  private uidOfCardEl(el: HTMLElement): string | null {
+    for (const [u, e] of this.cardEls) if (e === el) return u;
+    return null;
+  }
+
+  /** 画面座標の位置にいる敵の番号（タッチのドラッグ中は pointerenter が来ないため） */
+  private enemyIndexAt(cx: number, cy: number): number | null {
+    const hit = document.elementFromPoint(cx, cy)?.closest<HTMLElement>('.enemy');
+    if (!hit) return null;
+    for (const [i, v] of this.enemyViews) if (v.el === hit && !this.combat.enemies[i]?.dead) return i;
+    return null;
   }
 
   private checkPlayable(uid: string): boolean {
@@ -534,6 +606,7 @@ export class BattleScene {
   private requestPlay(uid: string, target: number | null): void {
     this.cancelTargeting(false);
     this.hoveredCard = null;
+    this.focusedCard = null;
     this.onPlayCard(uid, target);
   }
 
@@ -541,6 +614,7 @@ export class BattleScene {
   private beginTargeting(uid: string): void {
     this.targeting = { uid };
     this.hoveredCard = null;
+    this.focusedCard = null;
     this.root.classList.add('is-targeting');
     this.hintEl.textContent = t('battle.selectTarget');
     this.hintEl.classList.add('visible');
@@ -590,6 +664,10 @@ export class BattleScene {
 
   private onPointerMove(e: PointerEvent): void {
     if (!this.targeting) return;
+    if (e.pointerType === 'touch') {
+      const i = this.enemyIndexAt(e.clientX, e.clientY);
+      if (i !== this.hoverEnemy) this.setHoverEnemy(i);
+    }
     const p = this.toStage(e.clientX, e.clientY);
     const from = this.targeting.resolve ? { x: 960, y: 900 } : { x: 960, y: HAND_Y - 290 };
     const cx = from.x + (p.x - from.x) * 0.2;

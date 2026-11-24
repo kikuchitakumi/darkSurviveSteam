@@ -126,6 +126,7 @@ export const ja = {
   'battle.turn': 'ターン {n}',
   'battle.notEnoughAp': 'AP が足りない！',
   'battle.selectTarget': '対象を選んでください',
+  'battle.swipeToPlay': '上にスワイプで使う',
   'battle.selectExhaust': '廃棄するカードを {n} 枚選んでください',
   'battle.selectReduceCost': 'コストを下げるカードを1枚選んでください',
   'battle.drawPile': '山札',
