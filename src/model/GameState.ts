@@ -420,6 +420,11 @@ export class GameState {
     this.changed();
   }
 
+  /** 101階の裏ボスが出る条件：ヴァイスを連れたまま、フローラに「連れて帰る」と約束している */
+  get secretBossUnlocked(): boolean {
+    return this.getFlag('ally_vice') > 0 && this.getFlag('final_promise') > 0;
+  }
+
   getFlag(key: string): number {
     return this.data.flags?.[key] ?? 0;
   }

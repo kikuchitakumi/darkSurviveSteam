@@ -19,6 +19,7 @@
 //   80F モノリスの再登場：代償（フローラの加護で防げる）
 // =============================================================
 import type { EventDef } from '@/model/types';
+import { SECRET_EVENTS } from './secretBoss';
 
 const BG = 'images/bg/bg_event.webp';
 const NOTHING = [{ kind: 'nothing' as const }];
@@ -524,5 +525,7 @@ export const STORY_EVENTS: EventDef[] = [
     ],
   },
 ];
+
+STORY_EVENTS.push(...SECRET_EVENTS);
 
 export { NOTHING };

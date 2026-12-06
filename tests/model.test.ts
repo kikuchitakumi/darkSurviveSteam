@@ -430,6 +430,27 @@ describe('軸を強くするカード', () => {
   });
 });
 
+describe('101階の裏ボス', () => {
+  it('ヴァイスを連れたまま、フローラに約束した時だけ、裏ボスが開く', () => {
+    const { gs } = setup(fill('block'));
+    expect(gs.secretBossUnlocked).toBe(false);
+    gs.setFlag('ally_vice');
+    expect(gs.secretBossUnlocked).toBe(false);
+    gs.setFlag('final_promise');
+    expect(gs.secretBossUnlocked).toBe(true);
+    gs.setFlag('ally_vice', 0);
+    expect(gs.secretBossUnlocked).toBe(false);
+  });
+
+  it('裏ボスのデータと会話が揃っていて、戦闘を始められる', () => {
+    expect(getEvent('story_vice_pre').choices.length).toBeGreaterThan(0);
+    expect(getEvent('story_vice_end').choices.length).toBeGreaterThan(0);
+    const { c } = setup(fill('block'), ['boss_vice']);
+    expect(c.enemies[0].def.id).toBe('boss_vice');
+    expect(c.intentOf(c.enemies[0])).not.toBeNull();
+  });
+});
+
 describe('敵の行動表示・選択のカード', () => {
   it('攻撃が複数ある行動は、攻撃を1つずつ別の行動として返し、合計ダメージも出す', () => {
     const { c } = setup(fill('block'), ['crawler']);

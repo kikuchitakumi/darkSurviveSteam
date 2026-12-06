@@ -16,6 +16,7 @@
 // 強敵は「同じフロアの通常敵の倍の強さ」になるよう、
 // balance.ts の ELITE_HP_MULTIPLIER / ELITE_DMG_MULTIPLIER が掛かる。
 // =============================================================
+import { VICE_ENEMY } from './secretBoss';
 import type { EnemyActionDef, EnemyDef, EnemyEffect, StatusId } from '@/model/types';
 
 // ---- 行動を短く書くための補助関数 ----
@@ -383,6 +384,9 @@ export const ENEMIES: EnemyDef[] = [
     ],
   },
 ];
+
+// 101階の裏ボス（secretBoss.ts）を、敵の一覧に加える
+ENEMIES.push(VICE_ENEMY);
 
 let ENEMY_MAP = new Map(ENEMIES.map((e) => [e.id, e]));
 
