@@ -190,20 +190,20 @@ export class GameState {
   // ---------------------------------------------------------
   heal(amount: number): number {
     const before = this.data.hp;
-    this.data.hp = Math.min(this.maxHp, this.data.hp + Math.max(0, Math.floor(amount)));
+    this.data.hp = Math.min(this.maxHp, this.data.hp + Math.max(0, Math.round(amount)));
     this.changed();
     return this.data.hp - before;
   }
 
   damage(amount: number): number {
     const before = this.data.hp;
-    this.data.hp = Math.max(0, this.data.hp - Math.max(0, Math.floor(amount)));
+    this.data.hp = Math.max(0, this.data.hp - Math.max(0, Math.round(amount)));
     this.changed();
     return before - this.data.hp;
   }
 
   setHp(hp: number): void {
-    this.data.hp = Math.max(0, Math.min(this.maxHp, Math.floor(hp)));
+    this.data.hp = Math.max(0, Math.min(this.maxHp, Math.round(hp)));
     this.changed();
   }
 
@@ -241,7 +241,7 @@ export class GameState {
    */
   addExp(amount: number): number[] {
     const gained: number[] = [];
-    this.data.exp += Math.floor(amount);
+    this.data.exp += Math.round(amount);
     while (this.data.exp >= this.expToNext) {
       this.data.exp -= this.expToNext;
       this.data.level += 1;

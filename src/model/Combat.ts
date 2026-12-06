@@ -355,7 +355,7 @@ export class Combat {
     if ((s.weak ?? 0) > 0) dmg *= BALANCE.WEAK_MULTIPLIER;
     const t = targetIndex !== null ? this.enemies[targetIndex] : null;
     if (t && (t.statuses.vulnerable ?? 0) > 0) dmg *= BALANCE.VULNERABLE_MULTIPLIER;
-    return Math.max(0, Math.floor(dmg));
+    return Math.max(0, Math.round(dmg));
   }
 
   /** プレイヤーが得るシールド量 */
@@ -364,12 +364,12 @@ export class Combat {
     let b = this.formulaValue(f, fromItem ? 'none' : 'def', x);
     if (!fromItem) b += s.dexterity ?? 0;
     if ((s.frail ?? 0) > 0) b *= BALANCE.FRAIL_MULTIPLIER;
-    return Math.max(0, Math.floor(b));
+    return Math.max(0, Math.round(b));
   }
 
   /** 回復量 */
   calcHeal(f: ValueFormula, x = this.currentX): number {
-    return Math.max(0, Math.floor(this.formulaValue(f, 'none', x)));
+    return Math.max(0, Math.round(this.formulaValue(f, 'none', x)));
   }
 
   /** 敵の攻撃1回あたりのダメージ（プレイヤーの脆弱も考慮） */
@@ -377,7 +377,7 @@ export class Combat {
     let dmg = Math.round(amount * e.dmgMult) + (e.statuses.strength ?? 0);
     if ((e.statuses.weak ?? 0) > 0) dmg *= BALANCE.WEAK_MULTIPLIER;
     if ((this.player.statuses.vulnerable ?? 0) > 0) dmg *= BALANCE.VULNERABLE_MULTIPLIER;
-    return Math.max(0, Math.floor(dmg));
+    return Math.max(0, Math.round(dmg));
   }
 
   /** 敵の意図（頭上に表示する情報） */
@@ -408,8 +408,8 @@ export class Combat {
         out.hits = eff.hits === 'X' ? x : eff.hits ?? 1;
       } else if (eff.kind === 'block' && out.block === undefined) out.block = this.calcPlayerBlock(eff, false, x);
       else if (eff.kind === 'heal' && out.heal === undefined) out.heal = this.calcHeal(eff, x);
-      else if (eff.kind === 'selfDamage' && out.self === undefined) out.self = Math.floor(this.formulaValue(eff, 'none', x));
-      else if (eff.kind === 'status' && eff.status === 'curse' && out.curse === undefined) out.curse = Math.floor(this.formulaValue(eff, 'none', x));
+      else if (eff.kind === 'selfDamage' && out.self === undefined) out.self = Math.round(this.formulaValue(eff, 'none', x));
+      else if (eff.kind === 'status' && eff.status === 'curse' && out.curse === undefined) out.curse = Math.round(this.formulaValue(eff, 'none', x));
     }
     return out;
   }
@@ -509,20 +509,20 @@ export class Combat {
       }
       case 'status': {
         const t = eff.target ?? 'target';
-        const amount = Math.floor(this.formulaValue(eff, 'none'));
+        const amount = Math.round(this.formulaValue(eff, 'none'));
         if (amount === 0) break;
         if (t === 'self') this.addStatus({ side: 'player' }, eff.status, amount);
         else for (const ti of this.resolveTargets(t === 'all' ? 'all' : 'target', target)) this.addStatus({ side: 'enemy', index: ti }, eff.status, amount);
         break;
       }
       case 'selfDamage':
-        this.dealDamage({ side: 'player' }, Math.floor(this.formulaValue(eff, 'none')), false, 'self');
+        this.dealDamage({ side: 'player' }, Math.round(this.formulaValue(eff, 'none')), false, 'self');
         break;
       case 'breakBlock': {
         for (const ti of this.resolveTargets(eff.target ?? 'target', target)) {
           const en = this.enemies[ti];
           if (!en || en.dead || en.block <= 0) continue;
-          en.block = Math.floor(en.block * (1 - eff.percent / 100));
+          en.block = Math.round(en.block * (1 - eff.percent / 100));
           this.emit({ t: 'block', target: { side: 'enemy', index: ti }, amount: 0, blockAfter: en.block });
         }
         break;
@@ -548,7 +548,7 @@ export class Combat {
         this.healTarget({ side: 'player' }, this.calcHeal(eff));
         break;
       case 'healPercent':
-        this.healTarget({ side: 'player' }, Math.ceil((this.gs.maxHp * eff.percent) / 100));
+        this.healTarget({ side: 'player' }, Math.round((this.gs.maxHp * eff.percent) / 100));
         break;
       case 'exhaustChoice':
       case 'reduceCostChoice':

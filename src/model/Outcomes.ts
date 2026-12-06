@@ -22,7 +22,7 @@ export function useItemOutOfBattle(gs: GameState, index: number): boolean {
   if (def.usable !== 'anytime') return false;
   for (const e of def.effects) {
     if (e.kind === 'heal') gs.heal(e.amount + (e.scale === 'mag' ? gs.stats.mag : 0));
-    else if (e.kind === 'healPercent') gs.heal(Math.ceil((gs.maxHp * e.percent) / 100));
+    else if (e.kind === 'healPercent') gs.heal(Math.round((gs.maxHp * e.percent) / 100));
   }
   gs.removeItemAt(index);
   return true;

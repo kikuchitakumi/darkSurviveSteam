@@ -109,12 +109,12 @@ export const BALANCE = {
   rewardGold(floor: number, kind: 'normal' | 'elite' | 'boss'): [number, number] {
     const base = 10 + floor * 1.5;
     const m = kind === 'boss' ? 5 : kind === 'elite' ? 2.2 : 1;
-    return [Math.floor(base * m * 0.8), Math.floor(base * m * 1.2)];
+    return [Math.round(base * m * 0.8), Math.round(base * m * 1.2)];
   },
   rewardExp(floor: number, kind: 'normal' | 'elite' | 'boss'): number {
     const base = 5 + floor * 0.8;
     const m = kind === 'boss' ? 6 : kind === 'elite' ? 2.5 : 1;
-    return Math.floor(base * m);
+    return Math.round(base * m);
   },
   /** カード報酬の選択肢数 */
   CARD_REWARD_CHOICES: 3,
