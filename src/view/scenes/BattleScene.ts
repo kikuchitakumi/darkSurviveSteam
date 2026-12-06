@@ -252,6 +252,8 @@ export class BattleScene {
       intent.style.bottom = 'auto';
       intent.style.marginBottom = '0';
       intent.style.top = `${MIN_INTENT_TOP - spriteTop}px`;
+      // 体に重ならないよう、頭の横（右側）に出す
+      intent.style.left = `calc(50% + ${Math.round(height * 0.62)}px)`;
     }
     const el = h(`div.enemy.enemy-${e.def.kind}`, { dataset: { index: String(e.index) } }, [
       h('div.enemy-shadow'),
