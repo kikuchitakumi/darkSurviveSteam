@@ -71,6 +71,8 @@ export interface RunData {
   reaperDeck?: DeckCard[];
   /** フローラが持っているデッキ */
   floraDeck?: DeckCard[];
+  /** ろうそくの長さ（古いセーブには無い。無ければ満タン） */
+  candle?: number;
   /** このランに反映したスキルツリーのスキル（ID） */
   skills?: string[];
   /** 済ませた物語イベント（ID の配列。古いセーブには無い） */
@@ -134,6 +136,45 @@ export class GameState {
     for (const [k, v] of Object.entries(b.stats)) this.data.baseStats[k as StatKey] += v ?? 0;
     this.data.gold += b.gold;
     this.data.hp = this.maxHp;
+    this.data.candle = this.candleMax;
+  }
+
+  /** ろうそくの最大の長さ */
+  get candleMax(): number {
+    return BALANCE.CANDLE.MAX + skillBonus(this.data.skills).candle;
+  }
+
+  /** ろうそくの長さ */
+  get candle(): number {
+    return Math.min(this.candleMax, this.data.candle ?? this.candleMax);
+  }
+
+  /** ろうそくの残り割合（0～1） */
+  get candleRatio(): number {
+    return this.candle / this.candleMax;
+  }
+
+  /** ろうそくが必要な階にいるか */
+  get candleOn(): boolean {
+    return this.data.floor >= BALANCE.CANDLE.START_FLOOR;
+  }
+
+  /** ろうそくを減らす（必要な階だけ）。0になったら死ぬ。死んだら true */
+  burnCandle(amount: number): boolean {
+    if (!this.candleOn || amount <= 0) return false;
+    this.data.candle = Math.max(0, this.candle - amount);
+    if (this.data.candle <= 0) this.data.hp = 0;
+    this.changed();
+    return this.data.candle <= 0;
+  }
+
+  /** ろうそくを増やす（負の値で減らす）。実際に変わった量を返す */
+  addCandle(amount: number): number {
+    const before = this.candle;
+    this.data.candle = Math.max(0, Math.min(this.candleMax, before + amount));
+    if (this.data.candle <= 0 && this.candleOn) this.data.hp = 0;
+    this.changed();
+    return this.data.candle - before;
   }
 
   /** セーブ用に乱数状態を書き戻した data を返す */

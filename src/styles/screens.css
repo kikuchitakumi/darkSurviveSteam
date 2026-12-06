@@ -394,3 +394,7 @@
 
 .stat-boon { color: #ffd98a; font-size: 22px; font-weight: 800; }
 .stat-boon.neg { color: #ff8a7a; }
+
+/* ろうそくが30%を切った時：扉が影に隠れる */
+.scene-obj.route-shadowed .scene-obj-img { filter: brightness(0.08) contrast(1.4) blur(3px); }
+.scene-obj.route-shadowed .scene-obj-label { color: #8a7aa8; }

@@ -177,6 +177,8 @@ export interface ItemDef {
   image: string;
   price: number;
   pools: Array<'shop' | 'dark' | 'drop' | 'treasure'>;
+  /** ろうそくを回復する量（%・任意） */
+  candle?: number;
 }
 
 // -------------------------------------------------------------
@@ -279,6 +281,8 @@ export type EventOutcome =
   | { kind: 'randomStatZero' }
   /** 死んでも引き継げるスキルツリーを解放する */
   | { kind: 'unlockSkillTree' }
+  /** ろうそくの長さを増減する（%） */
+  | { kind: 'candle'; amount: number }
   | { kind: 'nothing' };
 
 /** 選択肢の結果。text が1ページ目、more が2ページ目以降。name はその文を話す人 */

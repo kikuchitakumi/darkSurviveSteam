@@ -160,3 +160,12 @@
   text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 6px #000;
 }
 .bar-hp.big .bar-text { font-size: 21px; }
+
+/* ろうそくの残り */
+.hud-candle { display: none; align-items: center; gap: 8px; margin-top: 4px; }
+.hud-candle.on { display: flex; }
+.hud-candle .candle-icon { font-size: 26px; filter: drop-shadow(0 0 6px #ffb347); }
+.hud-candle .bar { width: 170px; height: 14px; }
+.bar-fill.candle { background: linear-gradient(90deg, #8a5a1a, #ffcf6b); height: 100%; transition: width .4s; }
+.hud-candle.low .bar-fill.candle { background: linear-gradient(90deg, #6a1a1a, #ff6b3b); animation: candleFlicker .7s infinite alternate; }
+@keyframes candleFlicker { from { opacity: .6; } to { opacity: 1; } }

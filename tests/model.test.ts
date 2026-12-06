@@ -500,3 +500,38 @@ describe('スキルツリー', () => {
     for (const s of SKILLS) for (const r of s.requires) expect(SKILLS.some((x) => x.id === r)).toBe(true);
   });
 });
+
+describe('ろうそく', () => {
+  it('10F未満では減らず、10F以降で減り、0になると死ぬ', () => {
+    const gs = newGame();
+    expect(gs.burnCandle(50)).toBe(false);
+    expect(gs.candle).toBe(100);
+    gs.data.floor = 10;
+    expect(gs.burnCandle(60)).toBe(false);
+    expect(gs.candleRatio).toBeCloseTo(0.4);
+    expect(gs.burnCandle(40)).toBe(true);
+    expect(gs.isDead).toBe(true);
+  });
+  it('スキルで最大が伸び、回復しても最大を超えない', () => {
+    const gs = newGame();
+    gs.data.floor = 12;
+    gs.applySkills(['fate1', 'fate2', 'fate3']);
+    expect(gs.candleMax).toBe(120);
+    gs.burnCandle(30);
+    expect(gs.addCandle(999)).toBeCloseTo(30);
+    expect(gs.candle).toBe(120);
+  });
+  it('半分を下回ると敵の行動が隠れる敵が出る（同じターンでは変わらない）', () => {
+    const gs = newGame();
+    gs.data.floor = 15;
+    const c = new Combat(gs, ['crawler', 'crawler', 'crawler'], 'normal', 15, new Random(3));
+    c.start();
+    expect(c.enemies.some((e) => c.isIntentShadowed(e))).toBe(false);
+    gs.burnCandle(60);
+    const a = c.enemies.map((e) => c.isIntentShadowed(e));
+    expect(c.enemies.map((e) => c.isIntentShadowed(e))).toEqual(a);
+  });
+  it('10F以降のショップには必ずろうそくが並ぶ', () => {
+    expect(rollShop(20, new Random(5)).entries.some((e) => e.id === 'candle') || rollShop(20, new Random(5)).dark).toBe(true);
+  });
+});

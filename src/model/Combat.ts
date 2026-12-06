@@ -306,6 +306,7 @@ export class Combat {
       this.applyEffect(eff, target, true);
       if (this.checkEnd()) break;
     }
+    if (def.candle) this.gs.addCandle(def.candle);
     this.gs.changed();
     return true;
   }
@@ -420,6 +421,17 @@ export class Combat {
   }
 
   /** 敵の意図（頭上に表示する情報） */
+  /**
+   * 敵の行動が、ろうそくの影に隠れているか。
+   * ろうそくが半分を下回ると、敵ごと・ターンごとに一定の確率で隠れる（同じターンの間は変わらない）
+   */
+  isIntentShadowed(e: EnemyInstance): boolean {
+    const C = BALANCE.CANDLE;
+    if (!this.gs.candleOn || this.gs.candleRatio >= C.ENEMY_SHADOW_BELOW) return false;
+    const h = (Math.imul(this.turn + 1, 73856093) ^ Math.imul(e.index + 1, 19349663) ^ Math.imul(this.floor, 83492791)) >>> 0;
+    return (h % 100) / 100 < C.ENEMY_SHADOW_CHANCE;
+  }
+
   intentOf(e: EnemyInstance): IntentPreview | null {
     if (e.dead || !e.nextAction) return null;
     if ((e.statuses.stun ?? 0) > 0) return { type: 'stun', name: '封印' };
@@ -818,6 +830,8 @@ export class Combat {
       this.emit({ t: 'block', target: { side: 'player' }, amount: 0, blockAfter: 0 });
     }
     this.cardsPlayedTurn = 0;
+    // ろうそくが減る（最初のターンは減らない）。0になったら敗北
+    if (this.turn > 1 && this.gs.burnCandle(BALANCE.CANDLE.BATTLE_TURN_COST) && this.checkEnd()) return;
     const st = this.player.statuses;
     this.tickPoison({ side: 'player' });
     // 血の代償：毎ターン自分にダメージ

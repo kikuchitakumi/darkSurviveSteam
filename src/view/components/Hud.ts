@@ -31,7 +31,7 @@ export class Hud {
   private refs!: {
     floor: HTMLElement; zone: HTMLElement; hpFill: HTMLElement; hpLag: HTMLElement; hpText: HTMLElement;
     gold: HTMLElement; level: HTMLElement; expFill: HTMLElement; keys: HTMLElement; items: HTMLElement;
-    statusBadge: HTMLElement; seed: HTMLElement;
+    statusBadge: HTMLElement; seed: HTMLElement; candle: HTMLElement; candleFill: HTMLElement;
   };
   /** true の間、HP は showHp() でのみ更新される（戦闘演出用） */
   hpLock = false;
@@ -61,6 +61,9 @@ export class Hud {
     const items = h('div.hud-items');
     const statusBadge = h('div.badge');
     const seed = h('div.hud-seed');
+    const candleFill = h('div.bar-fill.candle');
+    const candle = h('div.hud-candle', {}, [h('span.candle-icon', {}, '🕯'), h('div.bar', {}, [candleFill])]);
+    attachTooltip(candle, () => (this.gs ? { title: t('candle.title'), body: `${Math.round(this.gs.candle)} / ${this.gs.candleMax}` } : null));
 
     const hpBox = h('div.hud-hp', {}, [img(IMAGES.icon.hp, 'hud-icon'), h('div.bar.bar-hp', {}, [hpLag, hpFill, hpText])]);
     attachTooltip(hpBox, () => (this.gs ? { title: 'HP', body: `${this.gs.hp} / ${this.gs.maxHp}\n${t('stat.hp.desc')}` } : null));
@@ -78,11 +81,11 @@ export class Hud {
     menuBtn.prepend(img(IMAGES.icon.menu, 'hud-btn-icon'));
 
     this.el.append(
-      h('div.hud-left', {}, [h('div.hud-floor', {}, [img(IMAGES.icon.floor, 'hud-icon'), h('div', {}, [floor, zone])]), hpBox, goldBox, lvBox]),
+      h('div.hud-left', {}, [h('div.hud-floor', {}, [img(IMAGES.icon.floor, 'hud-icon'), h('div', {}, [floor, zone])]), hpBox, goldBox, lvBox, candle]),
       h('div.hud-center', {}, [keys, items]),
       h('div.hud-right', {}, [deckBtn, statusBtn, menuBtn, seed]),
     );
-    this.refs = { floor, zone, hpFill, hpLag, hpText, gold, level, expFill, keys, items, statusBadge, seed };
+    this.refs = { floor, zone, hpFill, hpLag, hpText, gold, level, expFill, keys, items, statusBadge, seed, candle, candleFill };
   }
 
   /** 表示対象のゲーム状態を設定（null で非表示） */
@@ -123,6 +126,9 @@ export class Hud {
     r.gold.textContent = fmt(d.gold);
     r.level.textContent = `Lv ${d.level}`;
     r.expFill.style.width = `${Math.min(100, (d.exp / gs.expToNext) * 100)}%`;
+    r.candle.classList.toggle('on', gs.candleOn);
+    r.candle.classList.toggle('low', gs.candleRatio < BALANCE.CANDLE.ENEMY_SHADOW_BELOW);
+    r.candleFill.style.width = `${Math.max(0, gs.candleRatio * 100)}%`;
     r.statusBadge.textContent = d.statPoints > 0 ? String(d.statPoints) : '';
     r.statusBadge.classList.toggle('visible', d.statPoints > 0);
     r.seed.textContent = `${t('hud.seed')} ${seedToString(d.seed)}`;

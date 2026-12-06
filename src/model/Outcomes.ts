@@ -27,6 +27,7 @@ export function useItemOutOfBattle(gs: GameState, index: number): boolean {
     if (e.kind === 'heal') gs.heal(e.amount + (e.scale === 'mag' ? gs.stats.mag : 0));
     else if (e.kind === 'healPercent') gs.heal(Math.round((gs.maxHp * e.percent) / 100));
   }
+  if (def.candle) gs.addCandle(def.candle);
   gs.removeItemAt(index);
   return true;
 }
@@ -118,6 +119,7 @@ export function applyOutcomes(gs: GameState, outcomes: EventOutcome[], rng: Rand
         break;
       }
       case 'unlockSkillTree': res.pending.push({ kind: 'unlockSkillTree' }); break;
+      case 'candle': { const v = gs.addCandle(o.amount); res.notes.push({ text: `ろうそく ${v >= 0 ? '+' : ''}${Math.round(v)}%`, good: v >= 0 }); break; }
       case 'nothing': break;
     }
   }

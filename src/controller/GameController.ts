@@ -37,7 +37,7 @@ import { showTitle } from '@/view/scenes/TitleScene';
 import { showStatRoll } from '@/view/scenes/StatRollScene';
 import { showObjectScene } from '@/view/scenes/ObjectScene';
 import { showClear, showGameOver, showLoading, waitFirstClick } from '@/view/scenes/EndScenes';
-import { confirmDialog, openModal } from '@/view/components/Modal';
+import { confirmDialog, isModalOpen, openModal } from '@/view/components/Modal';
 import { setDeckNumbersProvider, showDeck } from '@/view/panels/DeckViewer';
 import { Combat } from '@/model/Combat';
 import { openStatusPanel } from '@/view/panels/StatusPanel';
@@ -240,7 +240,12 @@ export class GameController {
         this.debugRoutes = null;
         this.save();
       }
-      const route = gs.data.chosenRoute ?? (await this.chooseRoute(gs.data.currentRoutes));
+      const picked = gs.data.chosenRoute ?? (await this.chooseRoute(gs.data.currentRoutes));
+      if (picked === 'dead') {
+        await this.gameOver();
+        return;
+      }
+      const route: RouteType = picked;
       gs.data.chosenRoute = route;
       this.save();
 
@@ -347,11 +352,13 @@ export class GameController {
   // =========================================================
   // 2F以降：分かれ道
   // =========================================================
-  private async chooseRoute(routes: RouteType[]): Promise<RouteType> {
+  private async chooseRoute(routes: RouteType[]): Promise<RouteType | 'dead'> {
     const gs = this.gs!;
     const floor = gs.data.floor;
     const zone = getZone(zoneOfFloor(floor));
     Audio.playBgm(zone.bgm as any);
+    // ろうそくが30%を切ると、扉が影に隠れて、どこへ続くか分からなくなる
+    const dark = gs.candleOn && gs.candleRatio < BALANCE.CANDLE.DOOR_SHADOW_BELOW && !isBossFloor(floor);
     const xs = routes.length === 1 ? [960] : routes.length === 2 ? [620, 1300] : [480, 960, 1440];
     let scene!: ReturnType<typeof showObjectScene>;
     await ui.stage.fadeTransition(() => {
@@ -365,17 +372,32 @@ export class GameController {
           x: xs[i],
           y: 690,
           height: r === 'boss' ? 540 : 460,
-          label: ROUTE_VISUALS[r].label,
-          sub: ROUTE_VISUALS[r].description,
+          label: dark ? t('candle.hiddenDoor') : ROUTE_VISUALS[r].label,
+          sub: dark ? '' : ROUTE_VISUALS[r].description,
           clickable: true,
-          cls: `route-${r}`,
+          cls: dark ? 'route-shadowed' : `route-${r}`,
         })),
       });
     });
     await this.floorBanner(floor);
     ui.msg.say(isBossFloor(floor) ? t('floor.bossWarning') : `${gs.rng.pick(zone.flavor)}\n${t('floor.choose')}`, { wait: false });
-    const id = await scene.waitPick();
+    // 扉を選んでいる間も、ろうそくは減り続ける（メニューなどを開いている間は止まる）
+    let dead = false;
+    let stop!: () => void;
+    const died = new Promise<'dead'>((resolve) => {
+      const timer = window.setInterval(() => {
+        if (isModalOpen() || !gs.candleOn) return;
+        if (gs.burnCandle(BALANCE.CANDLE.ROUTE_PER_SEC)) { dead = true; stop(); resolve('dead'); }
+      }, 1000);
+      stop = () => window.clearInterval(timer);
+    });
+    const id = await Promise.race([scene.waitPick(), died]);
+    stop();
     ui.msg.hide();
+    if (dead || id === 'dead') {
+      await ui.msg.say(t('candle.out'));
+      return 'dead';
+    }
     return routes[Number(id)];
   }
 

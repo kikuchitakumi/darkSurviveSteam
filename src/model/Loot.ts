@@ -118,6 +118,8 @@ export function rollShop(floor: number, rng: Random): ShopStock {
       entries.push({ kind: 'card', id: c.id, price: priceOf(c.price, floor, false, rng), sold: false });
     }
     rng.sample(ITEMS.filter((i) => i.pools.includes('shop')), 3).forEach((it) => entries.push({ kind: 'item', id: it.id, price: priceOf(it.price, floor, false, rng), sold: false }));
+    // ろうそくは、必要な階（10F〜）では必ず並ぶ
+    if (floor >= BALANCE.CANDLE.START_FLOOR) entries.push({ kind: 'item', id: 'candle', price: priceOf(ITEMS.find((i) => i.id === 'candle')!.price, floor, false, rng), sold: false });
     const kc = rng.pick(KEY_COLORS);
     entries.push({ kind: 'key', id: kc, price: priceOf(KEYS[kc].price, floor, false, rng), sold: false });
     const eq = randomEquipment(rng, 'shop');
@@ -129,6 +131,7 @@ export function rollShop(floor: number, rng: Random): ShopStock {
       entries.push({ kind: 'card', id: c.id, price: priceOf(c.price, floor, true, rng), sold: false });
     });
     rng.sample(EQUIPMENT.filter((e) => e.pools.includes('dark')), 3).forEach((e) => entries.push({ kind: 'equipment', id: e.id, price: priceOf(e.price, floor, true, rng), sold: false }));
+    if (floor >= BALANCE.CANDLE.START_FLOOR) entries.push({ kind: 'item', id: 'candle', price: priceOf(ITEMS.find((i) => i.id === 'candle')!.price, floor, true, rng), sold: false });
     rng.sample(ITEMS.filter((i) => i.pools.includes('dark')), 2).forEach((it) => entries.push({ kind: 'item', id: it.id, price: priceOf(it.price, floor, true, rng), sold: false }));
   }
   return { dark, entries };

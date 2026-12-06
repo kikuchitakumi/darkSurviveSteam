@@ -267,6 +267,7 @@ export class BattleScene {
     attachTooltip(intent, () => {
       const it = this.combat.intentOf(this.combat.enemies[e.index]);
       if (!it) return null;
+      if (this.combat.isIntentShadowed(this.combat.enemies[e.index])) return { title: '？？？', body: t('candle.shadowIntent') };
       const lines = it.parts?.length ? it.parts.map((p) => this.intentPartText(p) + (p.kind === 'status' ? `\n　${statusDesc(p.status!, p.amount ?? 0)}` : '')).join('\n') : t(`battle.intent.${it.type}` as any);
       return { title: it.name, body: lines };
     });
@@ -336,6 +337,13 @@ export class BattleScene {
       return;
     }
     v.intent.classList.add('visible');
+    // ろうそくが短いと、敵の行動が影に隠れて見えない
+    v.intent.classList.toggle('shadowed', this.combat.isIntentShadowed(e));
+    if (this.combat.isIntentShadowed(e)) {
+      v.intent.dataset.type = 'special';
+      v.intent.append(h('div.intent-shadow', {}, '？'));
+      return;
+    }
     v.intent.dataset.type = it.type;
     const parts = it.parts ?? [];
     if (parts.length >= 2) {

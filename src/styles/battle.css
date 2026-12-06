@@ -272,3 +272,8 @@
 .intent-act.is-status.buff img { background: radial-gradient(circle, #46340a 55%, #1c1204); }
 .intent-act .intent-num { right: -10px; bottom: -8px; min-width: 32px; padding: 0 6px; font-size: 22px; }
 .intent-act.small .intent-num { min-width: 28px; font-size: 20px; }
+
+/* ろうそくが短い時：敵の行動が影に隠れる */
+.intent.shadowed img, .intent.shadowed .intent-row { display: none; }
+.intent-shadow { font-size: 64px; color: #8a7aa8; text-shadow: 0 0 14px #000, 0 0 30px #3a2a5a; animation: shadowPulse 2.4s ease-in-out infinite; }
+@keyframes shadowPulse { 50% { opacity: .45; } }

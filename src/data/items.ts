@@ -14,6 +14,20 @@ import type { ItemDef, KeyColor } from '@/model/types';
 
 export const ITEMS: ItemDef[] = [
   {
+    id: 'candle',
+    name: 'ろうそく',
+    description: 'ろうそくの長さを 35% 回復する。塔を登るには、灯りが要る。',
+    rarity: 'common',
+    usable: 'anytime',
+    target: 'self',
+    effects: [],
+    candle: 35,
+    image: 'images/items/item_candle.png',
+    price: 45,
+    // 通常の抽選には混ぜない（10F以降のショップには必ず並ぶ。model/Loot.ts）
+    pools: [],
+  },
+  {
     id: 'potion',
     name: '回復薬',
     description: 'HP を {heal} 回復する。',
