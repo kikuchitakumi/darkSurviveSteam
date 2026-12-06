@@ -58,6 +58,7 @@ const ITEM_SYMBOL: Record<string, string> = {
   flashbang: '⚡', first_aid_spray: '🧴', herb_mix: '🌿',
 };
 const EQUIP_SYMBOL: Record<string, string> = {
+  wooden_club: '🏏', kitchen_knife: '🔪', iron_pipe: '🔧', rusty_hatchet: '🪓', scalpel_x: '🩺', blessed_mace: '🔨', shotgun: '💥', cursed_katana: '🗡️', witch_staff: '🪄', void_wand: '🔮', dragon_spear: '🐉', archmage_staff: '✨', reaper_scythe: '⚰️', padded_coat: '🧥', iron_cuirass: '🛡️', monk_robe: '👘', cloth_wrap: '🩹', plate_armor: '🤺', shadow_cloak: '🌑', alchemist_coat: '⚗️', bone_armor: '💀', mirror_vest: '🪞', dragon_scale: '🐲', saint_vestment: '👼', black_knight_armor: '♞', void_mantle: '🌌', bone_charm: '🦴', copper_bracelet: '🥉', glass_bead: '🔮', rabbit_foot: '🐇', wolf_fang: '🐺', silver_locket: '📿', blood_ruby: '♦️', scholar_monocle: '🧐', stopped_hourglass: '⏳', crown_thorns: '👑', phoenix_feather: '🔥', star_pendant: '🌠', blood_oath_ring: '💍',
   rusty_knife: '🔪', fire_axe: '🪓', handgun: '🔫', ritual_dagger: '🗡️', chainsaw: '⚙️', magnum: '🔫',
   leather_jacket: '🧥', riot_vest: '🦺', lab_coat: '🥼', thorn_mail: '🌵', hazmat_suit: '☢️', abyss_cloak: '🌌',
   lucky_coin: '🪙', old_rosary: '📿', dog_tag: '🏷️', regen_ring: '💍', energy_core: '🔋', eye_amulet: '🧿',

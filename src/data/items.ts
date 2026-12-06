@@ -168,8 +168,8 @@ export interface KeyDef {
 }
 
 export const KEYS: Record<KeyColor, KeyDef> = {
-  red: { color: 'red', name: '赤い鍵', description: '宝物庫の赤い宝箱を開けられる。', image: 'images/items/key_red.png', price: 120 },
-  blue: { color: 'blue', name: '青い鍵', description: '宝物庫の青い宝箱を開けられる。', image: 'images/items/key_blue.png', price: 120 },
-  yellow: { color: 'yellow', name: '黄色い鍵', description: '宝物庫の黄色い宝箱を開けられる。', image: 'images/items/key_yellow.png', price: 100 },
-  green: { color: 'green', name: '緑の鍵', description: '宝物庫の緑の宝箱を開けられる。', image: 'images/items/key_green.png', price: 100 },
+  red: { color: 'red', name: '赤い鍵', description: '宝物庫の赤い宝箱を開けられる。', image: 'images/items/key_red.png', price: 700 },
+  blue: { color: 'blue', name: '青い鍵', description: '宝物庫の青い宝箱を開けられる。', image: 'images/items/key_blue.png', price: 700 },
+  yellow: { color: 'yellow', name: '黄色い鍵', description: '宝物庫の黄色い宝箱を開けられる。', image: 'images/items/key_yellow.png', price: 700 },
+  green: { color: 'green', name: '緑の鍵', description: '宝物庫の緑の宝箱を開けられる。', image: 'images/items/key_green.png', price: 700 },
 };

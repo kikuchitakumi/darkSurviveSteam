@@ -12,6 +12,8 @@
 // =============================================================
 import type { EquipmentDef } from '@/model/types';
 
+import { MORE_EQUIPMENT } from './equipmentMore';
+
 export const EQUIPMENT: EquipmentDef[] = [
   // ------------------------- 武器 -------------------------
   { id: 'rusty_knife', name: '錆びたナイフ', description: '攻撃力 +2', slot: 'weapon', rarity: 'common', stats: { atk: 2 }, image: 'images/equipment/eq_rusty_knife.png', price: 80, pools: ['shop', 'drop', 'treasure'] },
@@ -39,6 +41,9 @@ export const EQUIPMENT: EquipmentDef[] = [
   { id: 'energy_core', name: '鼓動するコア', description: '最大AP +1', slot: 'accessory', rarity: 'legendary', stats: {}, ap: 1, image: 'images/equipment/eq_energy_core.png', price: 450, pools: ['dark', 'treasure'] },
   { id: 'eye_amulet', name: '見開く眼の護符', description: '運 +8 / 魔力 +2', slot: 'accessory', rarity: 'legendary', stats: { luk: 8, mag: 2 }, image: 'images/equipment/eq_eye_amulet.png', price: 420, pools: ['dark', 'treasure'] },
 ];
+
+// 追加の装備品（equipmentMore.ts）
+EQUIPMENT.push(...MORE_EQUIPMENT);
 
 const EQUIP_MAP = new Map(EQUIPMENT.map((e) => [e.id, e]));
 export function getEquipment(id: string): EquipmentDef {

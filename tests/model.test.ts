@@ -5,6 +5,8 @@
 // 画面に依存しない Model 部分（戦闘・成長・抽選）が仕様通りに動くかを確認する。
 // ルールを変えた時は、まずこのテストが通るかを見ると安心。
 // =============================================================
+import { KEYS } from '../src/data/items';
+import { EQUIPMENT } from '../src/data/equipment';
 import { applyOutcomes } from '../src/model/Outcomes';
 import { STORY_BEATS } from '../src/data/story';
 import { getEvent } from '../src/data/events';
@@ -427,6 +429,23 @@ describe('軸を強くするカード', () => {
     c.playCard(uidOf(c, 'bloodletting'), null);
     expect(c.hpLostBattle).toBe(5);
     expect(c.cardNumbers(getCard('pain_power')).damage).toBe(Math.round(5 * 1.5));
+  });
+});
+
+describe('装備品と鍵', () => {
+  it('武器・防具・アクセサリーが、それぞれ約20種類ある', () => {
+    for (const slot of ['weapon', 'armor', 'accessory'] as const) {
+      expect(EQUIPMENT.filter((e) => e.slot === slot).length).toBeGreaterThanOrEqual(19);
+    }
+    const ids = EQUIPMENT.map((e) => e.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('鍵は、店では高価で、敵からほとんど落ちない', () => {
+    for (const k of Object.values(KEYS)) expect(k.price).toBeGreaterThanOrEqual(600);
+    expect(BALANCE.NORMAL_KEY_DROP).toBeLessThanOrEqual(0.02);
+    expect(BALANCE.ELITE_KEY_DROP).toBeLessThanOrEqual(0.1);
+    expect(BALANCE.BOSS_KEY_DROP).toBeLessThan(0.5);
   });
 });
 

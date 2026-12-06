@@ -1,0 +1,49 @@
+// =============================================================
+// equipmentMore.ts  【データ：追加の装備品】
+// -------------------------------------------------------------
+// equipment.ts の EQUIPMENT に足される（武器・防具・アクセサリーをそれぞれ約20種類にするため）。
+// 書き方は equipment.ts と同じ。画像は tools/generate-placeholders.ts が自動で作る。
+// =============================================================
+import type { EquipmentDef } from '@/model/types';
+
+export const MORE_EQUIPMENT: EquipmentDef[] = [
+  { id: 'wooden_club', name: '木の棍棒', description: '攻撃力 +3', slot: 'weapon', rarity: 'common', stats: { atk: 3 }, image: 'images/equipment/eq_wooden_club.png', price: 80, pools: ['shop', 'drop', 'treasure'] },
+  { id: 'kitchen_knife', name: '肉切り包丁', description: '攻撃力 +3 / 運 +1', slot: 'weapon', rarity: 'common', stats: { atk: 3, luk: 1 }, image: 'images/equipment/eq_kitchen_knife.png', price: 100, pools: ['shop', 'drop', 'treasure'] },
+  { id: 'iron_pipe', name: '鉄パイプ', description: '攻撃力 +4 / 防御力 -1', slot: 'weapon', rarity: 'common', stats: { atk: 4, def: -1 }, image: 'images/equipment/eq_iron_pipe.png', price: 110, pools: ['shop', 'drop', 'treasure'] },
+  { id: 'rusty_hatchet', name: '錆びた手斧', description: '攻撃力 +3 / 体力 +1', slot: 'weapon', rarity: 'common', stats: { atk: 3, hp: 1 }, image: 'images/equipment/eq_rusty_hatchet.png', price: 100, pools: ['shop', 'drop', 'treasure'] },
+  { id: 'scalpel_x', name: '執刀メス', description: '攻撃力 +3 / 運 +3', slot: 'weapon', rarity: 'rare', stats: { atk: 3, luk: 3 }, image: 'images/equipment/eq_scalpel_x.png', price: 200, pools: ['shop', 'drop', 'treasure'] },
+  { id: 'blessed_mace', name: '聖別されたメイス', description: '攻撃力 +4 / 魔力 +3', slot: 'weapon', rarity: 'rare', stats: { atk: 4, mag: 3 }, image: 'images/equipment/eq_blessed_mace.png', price: 220, pools: ['shop', 'drop', 'treasure'] },
+  { id: 'shotgun', name: '散弾銃', description: '攻撃力 +6 / 運 -1', slot: 'weapon', rarity: 'rare', stats: { atk: 6, luk: -1 }, image: 'images/equipment/eq_shotgun.png', price: 260, pools: ['drop', 'treasure', 'dark'] },
+  { id: 'cursed_katana', name: '呪われた刀', description: '攻撃力 +5 / 魔力 +2\n戦闘開始時 筋力+1', slot: 'weapon', rarity: 'rare', stats: { atk: 5, mag: 2 }, battleStartStatus: [{ status: 'strength', amount: 1 }], image: 'images/equipment/eq_cursed_katana.png', price: 300, pools: ['drop', 'treasure', 'dark'] },
+  { id: 'witch_staff', name: '魔女の杖', description: '魔力 +7', slot: 'weapon', rarity: 'rare', stats: { mag: 7 }, image: 'images/equipment/eq_witch_staff.png', price: 250, pools: ['shop', 'drop', 'treasure'] },
+  { id: 'void_wand', name: '虚空の杖', description: '魔力 +5 / 運 +2', slot: 'weapon', rarity: 'rare', stats: { mag: 5, luk: 2 }, image: 'images/equipment/eq_void_wand.png', price: 260, pools: ['drop', 'treasure', 'dark'] },
+  { id: 'dragon_spear', name: '竜殺しの槍', description: '攻撃力 +10 / 防御力 -1', slot: 'weapon', rarity: 'legendary', stats: { atk: 10, def: -1 }, image: 'images/equipment/eq_dragon_spear.png', price: 600, pools: ['dark', 'treasure'] },
+  { id: 'archmage_staff', name: '大魔導の杖', description: '魔力 +10\n戦闘開始時 魔力強化+2', slot: 'weapon', rarity: 'legendary', stats: { mag: 10 }, battleStartStatus: [{ status: 'spellPower', amount: 2 }], image: 'images/equipment/eq_archmage_staff.png', price: 620, pools: ['dark', 'treasure'] },
+  { id: 'reaper_scythe', name: '刈り取りの大鎌', description: '攻撃力 +7 / 魔力 +5\n戦闘開始時 棘+2', slot: 'weapon', rarity: 'legendary', stats: { atk: 7, mag: 5 }, battleStartStatus: [{ status: 'thorns', amount: 2 }], image: 'images/equipment/eq_reaper_scythe.png', price: 700, pools: ['dark', 'treasure'] },
+  { id: 'padded_coat', name: '綿入れのコート', description: '防御力 +2 / 体力 +2', slot: 'armor', rarity: 'common', stats: { def: 2, hp: 2 }, image: 'images/equipment/eq_padded_coat.png', price: 90, pools: ['shop', 'drop', 'treasure'] },
+  { id: 'iron_cuirass', name: '鉄の胸当て', description: '防御力 +4 / 運 -1', slot: 'armor', rarity: 'common', stats: { def: 4, luk: -1 }, image: 'images/equipment/eq_iron_cuirass.png', price: 120, pools: ['shop', 'drop', 'treasure'] },
+  { id: 'monk_robe', name: '修道服', description: '防御力 +2 / 魔力 +2', slot: 'armor', rarity: 'common', stats: { def: 2, mag: 2 }, image: 'images/equipment/eq_monk_robe.png', price: 110, pools: ['shop', 'drop', 'treasure'] },
+  { id: 'cloth_wrap', name: '汚れた包帯', description: '防御力 +1 / 体力 +3', slot: 'armor', rarity: 'common', stats: { def: 1, hp: 3 }, image: 'images/equipment/eq_cloth_wrap.png', price: 80, pools: ['shop', 'drop', 'treasure'] },
+  { id: 'plate_armor', name: '騎士の鎧', description: '攻撃力 -1 / 防御力 +6', slot: 'armor', rarity: 'rare', stats: { def: 6, atk: -1 }, image: 'images/equipment/eq_plate_armor.png', price: 240, pools: ['shop', 'drop', 'treasure'] },
+  { id: 'shadow_cloak', name: '影の外套', description: '防御力 +3 / 運 +3', slot: 'armor', rarity: 'rare', stats: { def: 3, luk: 3 }, image: 'images/equipment/eq_shadow_cloak.png', price: 230, pools: ['drop', 'treasure', 'dark'] },
+  { id: 'alchemist_coat', name: '錬金術師の白衣', description: '防御力 +2 / 魔力 +4 / 体力 +1', slot: 'armor', rarity: 'rare', stats: { def: 2, mag: 4, hp: 1 }, image: 'images/equipment/eq_alchemist_coat.png', price: 240, pools: ['drop', 'treasure', 'dark'] },
+  { id: 'bone_armor', name: '骨の鎧', description: '防御力 +4\n戦闘開始時 棘+2', slot: 'armor', rarity: 'rare', stats: { def: 4 }, battleStartStatus: [{ status: 'thorns', amount: 2 }], image: 'images/equipment/eq_bone_armor.png', price: 260, pools: ['drop', 'treasure', 'dark'] },
+  { id: 'mirror_vest', name: '鏡面の胸当て', description: '防御力 +5\n戦闘開始時 不屈+1', slot: 'armor', rarity: 'rare', stats: { def: 5 }, battleStartStatus: [{ status: 'fortify', amount: 1 }], image: 'images/equipment/eq_mirror_vest.png', price: 300, pools: ['drop', 'treasure', 'dark'] },
+  { id: 'dragon_scale', name: '竜鱗の鎧', description: '防御力 +8 / 体力 +3', slot: 'armor', rarity: 'legendary', stats: { def: 8, hp: 3 }, image: 'images/equipment/eq_dragon_scale.png', price: 560, pools: ['dark', 'treasure'] },
+  { id: 'saint_vestment', name: '聖女の法衣', description: '防御力 +4 / 魔力 +6 / 体力 +2\n戦闘開始時 再生+2', slot: 'armor', rarity: 'legendary', stats: { def: 4, mag: 6, hp: 2 }, battleStartStatus: [{ status: 'regen', amount: 2 }], image: 'images/equipment/eq_saint_vestment.png', price: 580, pools: ['dark', 'treasure'] },
+  { id: 'black_knight_armor', name: '黒騎士の鎧', description: '攻撃力 +2 / 防御力 +9', slot: 'armor', rarity: 'legendary', stats: { def: 9, atk: 2 }, image: 'images/equipment/eq_black_knight_armor.png', price: 620, pools: ['dark', 'treasure'] },
+  { id: 'void_mantle', name: '虚無のマント', description: '防御力 +5 / 運 +4 / 最大AP +1', slot: 'armor', rarity: 'legendary', stats: { def: 5, luk: 4 }, ap: 1, image: 'images/equipment/eq_void_mantle.png', price: 700, pools: ['dark', 'treasure'] },
+  { id: 'bone_charm', name: '骨の護符', description: '体力 +2', slot: 'accessory', rarity: 'common', stats: { hp: 2 }, image: 'images/equipment/eq_bone_charm.png', price: 80, pools: ['shop', 'drop', 'treasure'] },
+  { id: 'copper_bracelet', name: '銅の腕輪', description: '攻撃力 +1 / 防御力 +1', slot: 'accessory', rarity: 'common', stats: { atk: 1, def: 1 }, image: 'images/equipment/eq_copper_bracelet.png', price: 90, pools: ['shop', 'drop', 'treasure'] },
+  { id: 'glass_bead', name: 'ガラス玉', description: '魔力 +2 / 運 +1', slot: 'accessory', rarity: 'common', stats: { mag: 2, luk: 1 }, image: 'images/equipment/eq_glass_bead.png', price: 100, pools: ['shop', 'drop', 'treasure'] },
+  { id: 'rabbit_foot', name: '兎の足', description: '運 +3', slot: 'accessory', rarity: 'common', stats: { luk: 3 }, image: 'images/equipment/eq_rabbit_foot.png', price: 100, pools: ['shop', 'drop', 'treasure'] },
+  { id: 'wolf_fang', name: '狼の牙', description: '攻撃力 +3 / 運 +1', slot: 'accessory', rarity: 'rare', stats: { atk: 3, luk: 1 }, image: 'images/equipment/eq_wolf_fang.png', price: 200, pools: ['shop', 'drop', 'treasure'] },
+  { id: 'silver_locket', name: '銀のロケット', description: '防御力 +1 / 体力 +3', slot: 'accessory', rarity: 'rare', stats: { hp: 3, def: 1 }, image: 'images/equipment/eq_silver_locket.png', price: 210, pools: ['shop', 'drop', 'treasure'] },
+  { id: 'blood_ruby', name: '血の紅玉', description: '攻撃力 +2 / 魔力 +2\n戦闘開始時 筋力+1', slot: 'accessory', rarity: 'rare', stats: { atk: 2, mag: 2 }, battleStartStatus: [{ status: 'strength', amount: 1 }], image: 'images/equipment/eq_blood_ruby.png', price: 260, pools: ['drop', 'treasure', 'dark'] },
+  { id: 'scholar_monocle', name: '学者の片眼鏡', description: '魔力 +4 / 運 +2', slot: 'accessory', rarity: 'rare', stats: { mag: 4, luk: 2 }, image: 'images/equipment/eq_scholar_monocle.png', price: 240, pools: ['drop', 'treasure', 'dark'] },
+  { id: 'stopped_hourglass', name: '止まった砂時計', description: '運 +3 / 最大AP +1', slot: 'accessory', rarity: 'legendary', stats: { luk: 3 }, ap: 1, image: 'images/equipment/eq_stopped_hourglass.png', price: 650, pools: ['dark', 'treasure'] },
+  { id: 'crown_thorns', name: '茨の冠', description: '攻撃力 +5 / 魔力 +5 / 体力 -2', slot: 'accessory', rarity: 'legendary', stats: { atk: 5, mag: 5, hp: -2 }, image: 'images/equipment/eq_crown_thorns.png', price: 600, pools: ['dark', 'treasure'] },
+  { id: 'phoenix_feather', name: '不死鳥の羽', description: '体力 +4\n戦闘開始時 再生+3', slot: 'accessory', rarity: 'legendary', stats: { hp: 4 }, battleStartStatus: [{ status: 'regen', amount: 3 }], image: 'images/equipment/eq_phoenix_feather.png', price: 640, pools: ['dark', 'treasure'] },
+  { id: 'star_pendant', name: '星屑のペンダント', description: '魔力 +3 / 運 +6', slot: 'accessory', rarity: 'legendary', stats: { luk: 6, mag: 3 }, image: 'images/equipment/eq_star_pendant.png', price: 600, pools: ['dark', 'treasure'] },
+  { id: 'blood_oath_ring', name: '血誓の指輪', description: '攻撃力 +4\n戦闘開始時 血の盟約+1', slot: 'accessory', rarity: 'legendary', stats: { atk: 4 }, battleStartStatus: [{ status: 'lifesteal', amount: 1 }], image: 'images/equipment/eq_blood_oath_ring.png', price: 700, pools: ['dark', 'treasure'] },
+];

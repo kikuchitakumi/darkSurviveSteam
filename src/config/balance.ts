@@ -130,10 +130,12 @@ export const BALANCE = {
   /** 強敵撃破時のドロップ率 */
   ELITE_ITEM_DROP: 0.5,
   ELITE_EQUIP_DROP: 0.35,
-  ELITE_KEY_DROP: 0.3,
+  ELITE_KEY_DROP: 0.05,
   /** 通常戦闘のドロップ率 */
   NORMAL_ITEM_DROP: 0.15,
-  NORMAL_KEY_DROP: 0.05,
+  NORMAL_KEY_DROP: 0.008,
+  /** ボスが鍵を落とす確率（鍵は貴重なアイテム） */
+  BOSS_KEY_DROP: 0.15,
   /** ボス撃破後にHP全回復するか */
   BOSS_FULL_HEAL: true,
 

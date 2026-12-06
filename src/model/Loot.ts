@@ -75,7 +75,7 @@ export function rollBattleReward(floor: number, kind: BattleKind, rng: Random): 
   };
   if (kind === 'boss') {
     reward.equipmentId = randomEquipment(rng, 'drop', undefined, 'rare')?.id ?? null;
-    reward.key = rng.pick(KEY_COLORS);
+    if (rng.chance(BALANCE.BOSS_KEY_DROP)) reward.key = rng.pick(KEY_COLORS);
     reward.itemId = randomItem(rng, 'drop')?.id ?? null;
   } else if (kind === 'elite') {
     if (rng.chance(BALANCE.ELITE_ITEM_DROP)) reward.itemId = randomItem(rng, 'drop')?.id ?? null;
