@@ -15,17 +15,10 @@ import { ui } from '../ui';
 import { openOptions } from '../panels/OptionsPanel';
 import { openDebugStart } from '../panels/DebugPanel';
 import { openEditor } from '@/editor/EditorApp';
+import { sourceUpdatedText } from '../debugStamp';
 
 /** タイトル画面で選ばれたもの（debug は「好きな階から開始」） */
 export type TitleChoice = { action: 'start' | 'continue' } | { action: 'debug'; floor: number };
-
-/** 「ソースの更新日時」を日本時間で読みやすく整える */
-function sourceUpdatedText(): string {
-  const d = new Date(__SOURCE_UPDATED__);
-  if (Number.isNaN(d.getTime())) return '-';
-  const text = d.toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
-  return `${text} JST`;
-}
 
 export function showTitle(opts: { hasSave: boolean; bestFloor: number }): Promise<TitleChoice> {
   const root = ui.stage.scene;
@@ -59,7 +52,7 @@ export function showTitle(opts: { hasSave: boolean; bestFloor: number }): Promis
     const footer = h('div.title-footer', {}, [
       opts.bestFloor > 0 ? h('div.title-best', {}, t('title.best', { n: opts.bestFloor })) : null,
       h('div.title-version', {}, [
-        GAME_CONFIG.DEBUG || IS_MOBILE || LITE_MODE ? h('span.title-source-updated', {}, t('title.sourceUpdated', { date: sourceUpdatedText() })) : null,
+        IS_MOBILE || LITE_MODE ? h('span.title-source-updated', {}, t('title.sourceUpdated', { date: sourceUpdatedText() })) : null,
         `v${GAME_CONFIG.VERSION}`,
       ]),
     ]);

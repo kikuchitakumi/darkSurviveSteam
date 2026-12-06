@@ -270,3 +270,6 @@
 .card-zoom { display: flex; justify-content: center; padding: 70px 0 90px; }
 .card-zoom .card { zoom: 1.7; }
 .card-grid.zoomable .card { cursor: zoom-in; }
+
+/* デバッグモードの、ソース最終更新日時（左上） */
+.debug-stamp { position: fixed; left: 6px; top: 4px; z-index: 9998; padding: 1px 8px; border-radius: 4px; font-size: 12px; font-family: monospace; color: #e8d8a8; background: rgba(0, 0, 0, 0.6); pointer-events: none; }
