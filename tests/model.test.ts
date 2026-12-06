@@ -162,12 +162,12 @@ describe('戦闘：新カードの効果', () => {
     expect(c.cardNumbers(getCard('inferno')).damage).toBe(baseStats.mag * 3);
   });
 
-  it('ブロック＝防御力×1 / 鉄壁＝防御力×3 のシールド', () => {
+  it('ブロック＝防御力×1 / 鉄壁＝防御力×4 のシールド', () => {
     const { c } = setup(['block', 'iron_wall', ...fill('issen', 13)]);
     c.playCard(uidOf(c, 'block'), null);
     expect(c.player.block).toBe(baseStats.def);
     c.playCard(uidOf(c, 'iron_wall'), null);
-    expect(c.player.block).toBe(baseStats.def * 4);
+    expect(c.player.block).toBe(baseStats.def * 5);
   });
 
   it('三閃撃は3回ダメージ', () => {
@@ -261,7 +261,9 @@ describe('戦闘：新カードの効果', () => {
     c.playCard(uidOf(c, 'blood_flash'), 0);
     expect(myHp - gs.hp).toBe(2);
     expect(c.hpLostBattle).toBe(2);
-    expect(c.cardNumbers(getCard('corpse_pile')).damage).toBe(2);
+    // 血閃で筋力が +1 される（その分、死屍累々の数値にも乗る）
+    expect(c.player.statuses.strength).toBe(1);
+    expect(c.cardNumbers(getCard('corpse_pile')).damage).toBe(3);
   });
 
   it('鎧砕き：敵のシールドを50%下げる', () => {
@@ -342,6 +344,89 @@ describe('戦闘：新カードの効果', () => {
     expect(stunNow()).toBe(false); // 2ターン目：耐性
     c.endTurn();
     expect(stunNow()).toBe(true); // 3ターン目：また効く
+  });
+});
+
+describe('軸を強くするカード', () => {
+  it('小手先：筋力+2と、カードを1枚引く', () => {
+    const { c } = setup(['trickery', ...fill('block', 13)]);
+    const uid = uidOf(c, 'trickery');
+    const before = c.hand.length;
+    c.playCard(uid, null);
+    expect(c.player.statuses.strength).toBe(2);
+    expect(c.hand.length).toBe(before - 1 + 1);
+  });
+
+  it('力の連鎖：筋力×3のダメージを全体へ（筋力が二重に乗らない）', () => {
+    const { c } = setup(['trickery', 'power_chain', ...fill('block', 12)], ['rusted_sentry', 'rusted_sentry']);
+    c.playCard(uidOf(c, 'trickery'), null);
+    const hp0 = c.enemies.map((e) => e.hp);
+    c.playCard(uidOf(c, 'power_chain'), null);
+    c.enemies.forEach((e, i) => expect(hp0[i] - e.hp).toBe(6));
+  });
+
+  it('要塞：今のシールドと同じだけのダメージ', () => {
+    const { c } = setup(['block', 'fortress', ...fill('issen', 12)]);
+    c.playCard(uidOf(c, 'block'), null);
+    const blk = c.player.block;
+    const hp = c.enemies[0].hp;
+    c.playCard(uidOf(c, 'fortress'), 0);
+    expect(hp - c.enemies[0].hp).toBe(blk);
+  });
+
+  it('構え：シールドを得るたびに +2', () => {
+    const { c } = setup(['bracing_stance', 'block', ...fill('issen', 12)]);
+    c.playCard(uidOf(c, 'bracing_stance'), null);
+    c.playCard(uidOf(c, 'block'), null);
+    expect(c.player.block).toBe(baseStats.def + 2);
+  });
+
+  it('反射の盾：シールドで防いだ攻撃のダメージを敵へ返す', () => {
+    const { c } = setup(['reflect_shield', ...fill('issen', 13)], ['rusted_sentry']);
+    c.enemies[0].hp = c.enemies[0].maxHp = 999;
+    c.enemies[0].nextAction = c.enemies[0].def.actions.find((a) => a.intent === 'attack')!;
+    c.playCard(uidOf(c, 'reflect_shield'), null);
+    const hp = c.enemies[0].hp;
+    c.endTurn();
+    expect(c.enemies[0].hp).toBeLessThan(hp);
+  });
+
+  it('準備万端：次のターンの最初にAP+2とカード2枚', () => {
+    const { c } = setup(['preparation', ...fill('block', 14)]);
+    c.playCard(uidOf(c, 'preparation'), null);
+    c.endTurn();
+    expect(c.player.ap).toBe(c.player.maxAp + 2);
+    expect(c.hand.length).toBe(BALANCE.HAND_DRAW + 2);
+  });
+
+  it('瀉血：自分に5ダメージ、AP+2、カードを2枚引く', () => {
+    const { gs, c } = setup(['bloodletting', ...fill('block', 14)]);
+    const hp = gs.hp;
+    const uid = uidOf(c, 'bloodletting');
+    const before = c.hand.length;
+    c.playCard(uid, null);
+    expect(hp - gs.hp).toBe(5);
+    expect(c.player.ap).toBe(c.player.maxAp + 2);
+    expect(c.hand.length).toBe(before - 1 + 2);
+  });
+
+  it('血の盟約：攻撃で与えたダメージの半分を回復する', () => {
+    const { gs, c } = setup(['blood_pact', ...fill('bone_breaker', 14)]);
+    c.enemies[0].hp = c.enemies[0].maxHp = 999;
+    gs.data.hp = Math.max(1, gs.maxHp - 20);
+    c.playCard(uidOf(c, 'blood_pact'), null);
+    const hp = gs.hp;
+    const e0 = c.enemies[0].hp;
+    c.playCard(uidOf(c, 'bone_breaker'), 0);
+    const dealt = e0 - c.enemies[0].hp;
+    expect(gs.hp - hp).toBe(Math.round(dealt / 2));
+  });
+
+  it('痛みを力に：減ったHPの1.5倍のダメージ', () => {
+    const { c } = setup(['bloodletting', 'pain_power', ...fill('block', 13)]);
+    c.playCard(uidOf(c, 'bloodletting'), null);
+    expect(c.hpLostBattle).toBe(5);
+    expect(c.cardNumbers(getCard('pain_power')).damage).toBe(Math.round(5 * 1.5));
   });
 });
 

@@ -65,7 +65,7 @@ const EQUIP_SYMBOL: Record<string, string> = {
 const STATUS_SYMBOL: Record<string, string> = {
   strength: '💪', turnStrength: '💢', dexterity: '🌀', weak: '🥀', vulnerable: '💔', frail: '🦴', poison: '☠️',
   stun: '🔒', stunResist: '🔐', regen: '💚', thorns: '🌵',
-  curse: '☠️', fortify: '🏰', atkDoubleNext: '⏫', atkDouble: '💥', bloodPrice: '🩸', retribution: '🔁',
+  curse: '☠️', fortify: '🏰', atkDoubleNext: '⏫', atkDouble: '💥', bloodPrice: '🩸', retribution: '🔁', prepared: '⏳', reflect: '🪞', bracing: '🧱', lifesteal: '🩸',
 };
 const ROUTE_SYMBOL: Record<string, string> = { battle: '⚔️', elite: '💀', event: '❓', shop: '🪙', boss: '👹', hidden: '🗝️' };
 const BG_THEME: Record<string, string> = {

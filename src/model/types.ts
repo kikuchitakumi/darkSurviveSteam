@@ -42,6 +42,10 @@ export type StatusId =
   | 'atkDoubleNext' // 奮起（予約）：次のターン、攻撃力が2倍になる
   | 'atkDouble' // 奮起：このターン、攻撃力が2倍
   | 'bloodPrice' // 血の代償：毎ターン開始時に自分に N ダメージ
+  | 'prepared' // 準備：次のターンの最初に AP+2 とカード2枚
+  | 'reflect' // 反射：このターン、ブロックで防いだダメージを攻撃した敵に返す
+  | 'bracing' // 構え：シールドを得るたびに +N
+  | 'lifesteal' // 血の盟約：攻撃で与えたダメージの半分を回復
   | 'retribution'; // しっぺ返し：敵は攻撃した後、その攻撃力と同じダメージを受ける
 
 // -------------------------------------------------------------
@@ -63,10 +67,12 @@ export type CardElement = 'sword' | 'magic' | 'blood' | 'curse';
  *  cardsPlayedTurn … このターンに使ったカードの枚数（使用中のカードを含む）
  *  damageTakenTurn … 前のターン終了から今までに受けたダメージ
  *  hpLostBattle    … この戦闘中に減った自分の HP の合計
+ *  strength        … 今の筋力（奮起を含む）
+ *  block           … 今のシールドの量
  *  turn            … 現在のターン数
  *  none            … 何も足さない（amount だけ）
  */
-export type ValueSource = 'atk' | 'mag' | 'def' | 'cardsPlayedTurn' | 'damageTakenTurn' | 'hpLostBattle' | 'turn' | 'none';
+export type ValueSource = 'atk' | 'mag' | 'def' | 'strength' | 'block' | 'cardsPlayedTurn' | 'damageTakenTurn' | 'hpLostBattle' | 'turn' | 'none';
 
 /** カードの対象 */
 export type CardTarget = 'enemy' | 'allEnemies' | 'self' | 'none';

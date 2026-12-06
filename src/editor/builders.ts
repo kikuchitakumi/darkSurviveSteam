@@ -40,6 +40,8 @@ export const SOURCE_LABEL: Record<ValueSource, string> = {
   atk: '攻撃力',
   mag: '魔力',
   def: '防御力',
+  strength: '筋力（今の値）',
+  block: '今のシールド',
   cardsPlayedTurn: 'このターン使ったカード数',
   damageTakenTurn: 'このターン受けたダメージ',
   hpLostBattle: '戦闘中に減ったHP',

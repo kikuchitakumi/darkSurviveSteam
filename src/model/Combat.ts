@@ -402,6 +402,8 @@ export class Combat {
       case 'cardsPlayedTurn': return this.cardsPlayedTurn;
       case 'damageTakenTurn': return this.damageTakenTurn;
       case 'hpLostBattle': return this.hpLostBattle;
+      case 'strength': return (this.player.statuses.strength ?? 0) + (this.player.statuses.turnStrength ?? 0);
+      case 'block': return this.player.block;
       case 'turn': return this.turn;
       default: return 0;
     }
@@ -425,7 +427,7 @@ export class Combat {
     // 筋力・奮起は、魔力を参照しない攻撃にだけ乗る。魔力を参照する攻撃には、魔力強化が乗る
     if (!fromItem) {
       if (f.scale === 'mag') dmg += s.spellPower ?? 0;
-      else dmg += (s.strength ?? 0) + (s.turnStrength ?? 0);
+      else if (f.scale !== 'strength') dmg += (s.strength ?? 0) + (s.turnStrength ?? 0);
     }
     if ((s.weak ?? 0) > 0) dmg *= BALANCE.WEAK_MULTIPLIER;
     const t = targetIndex !== null ? this.enemies[targetIndex] : null;
@@ -724,6 +726,14 @@ export class Combat {
     const before = this.getHp(target);
     this.setHp(target, before - rest);
     this.emit({ t: 'damage', target, amount: rest, blocked, hpAfter: this.getHp(target), blockAfter: this.getBlock(target), crit, evaded: false, kind, magic });
+    // 反射：シールドで防いだダメージを、攻撃してきた敵に返す
+    if (target.side === 'player' && kind === 'attack' && blocked > 0 && source && (this.player.statuses.reflect ?? 0) > 0) {
+      this.dealDamage(source, blocked, false, 'thorns');
+    }
+    // 血の盟約：攻撃で与えたダメージの半分を回復
+    if (target.side === 'enemy' && kind === 'attack' && rest > 0 && (this.player.statuses.lifesteal ?? 0) > 0) {
+      this.healTarget({ side: 'player' }, Math.round((rest * this.player.statuses.lifesteal!) / 2));
+    }
     if (target.side === 'player') {
       const lost = before - this.getHp(target);
       this.hpLostBattle += lost;
@@ -757,6 +767,8 @@ export class Combat {
 
   private gainBlock(r: Ref, amount: number): void {
     if (amount <= 0) return;
+    // 構え：プレイヤーがシールドを得るたびに、さらに +N
+    if (r.side === 'player') amount += this.player.statuses.bracing ?? 0;
     this.setBlock(r, this.getBlock(r) + amount);
     this.emit({ t: 'block', target: r, amount, blockAfter: this.getBlock(r) });
   }
@@ -884,6 +896,11 @@ export class Combat {
       this.emit({ t: 'block', target: { side: 'player' }, amount: 0, blockAfter: 0 });
     }
     this.cardsPlayedTurn = 0;
+    // 反射は、敵のターンが終わるまで効く（次のプレイヤーターンの最初に消える）
+    if (this.player.statuses.reflect) {
+      delete this.player.statuses.reflect;
+      this.emit({ t: 'status', target: { side: 'player' }, status: 'reflect', delta: -1, total: 0 });
+    }
     // ろうそくが減る（最初のターンは減らない）。0になったら敗北
     if (this.turn > 1 && this.gs.burnCandle(BALANCE.CANDLE.BATTLE_TURN_COST) && this.checkEnd()) return;
     const st = this.player.statuses;
@@ -901,8 +918,15 @@ export class Combat {
     if ((st.fortify ?? 0) > 0) this.gainBlock({ side: 'player' }, this.calcPlayerBlock({ amount: 0, scale: 'def', mult: st.fortify! }));
     this.player.ap = Math.max(1, this.player.maxAp - this.apPenalty);
     this.apPenalty = 0;
+    // 準備：前のターンに予約した、AP+2 とカード2枚
+    const prep = st.prepared ?? 0;
+    if (prep > 0) {
+      delete st.prepared;
+      this.emit({ t: 'status', target: { side: 'player' }, status: 'prepared', delta: -prep, total: 0 });
+      this.player.ap += 2 * prep;
+    }
     this.emit({ t: 'ap', value: this.player.ap, max: this.player.maxAp });
-    this.drawCards(BALANCE.HAND_DRAW);
+    this.drawCards(BALANCE.HAND_DRAW + 2 * prep);
     this.rollFlora();
   }
 
