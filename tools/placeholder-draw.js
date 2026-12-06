@@ -502,10 +502,9 @@
     return `rgb(${Math.round(r * k)},${Math.round(g * k)},${Math.round(b * k)})`;
   }
 
-  /** ステンドグラスのバラ窓 */
+  /** ステンドグラスの窓：月の満ち欠けの輪と太陽（外周は夜空の青、内側は太陽の金） */
   function roseWindow(ctx, cx, cy, R, theme, r) {
     ctx.save();
-    const [hue, sat] = theme.window;
     // 外周の石
     ctx.beginPath();
     ctx.arc(cx, cy, R * 1.12, 0, TAU);
@@ -514,34 +513,85 @@
     ctx.beginPath();
     ctx.arc(cx, cy, R, 0, TAU);
     ctx.clip();
-    const petals = 12;
-    for (let i = 0; i < petals; i++) {
-      const a0 = (i / petals) * TAU;
-      const a1 = ((i + 1) / petals) * TAU;
-      for (let ring = 0; ring < 3; ring++) {
-        const r0 = R * (0.25 + ring * 0.25);
-        const r1 = R * (0.5 + ring * 0.25);
-        ctx.beginPath();
-        ctx.arc(cx, cy, r1, a0, a1);
-        ctx.arc(cx, cy, r0, a1, a0, true);
-        ctx.closePath();
-        const hh = (hue + (i % 3) * 25 + ring * 40 + (r() - 0.5) * 30 + 360) % 360;
-        ctx.fillStyle = `hsl(${hh}, ${sat}%, ${28 + r() * 22}%)`;
-        ctx.fill();
-        ctx.strokeStyle = '#120d0a';
-        ctx.lineWidth = R * 0.03;
-        ctx.stroke();
-      }
+    const lead = Math.max(2, R * 0.022);
+    // ガラス1片（中心が明るく縁が暗い）
+    const piece = (path, h, s, l) => {
+      path();
+      const g = ctx.createRadialGradient(cx - R * 0.2, cy - R * 0.25, 0, cx, cy, R);
+      g.addColorStop(0, `hsl(${h}, ${s}%, ${Math.min(88, l + 22)}%)`);
+      g.addColorStop(0.55, `hsl(${h}, ${s}%, ${l}%)`);
+      g.addColorStop(1, `hsl(${h}, ${s}%, ${Math.max(8, l - 20)}%)`);
+      ctx.fillStyle = g;
+      ctx.fill();
+      ctx.strokeStyle = '#120d0a';
+      ctx.lineWidth = lead;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+    };
+    // 外周：夜空の青（16枚）
+    const nOut = 16;
+    for (let i = 0; i < nOut; i++) {
+      const a0 = -Math.PI / 2 + (i / nOut) * TAU;
+      const a1 = -Math.PI / 2 + ((i + 1) / nOut) * TAU;
+      piece(() => { ctx.beginPath(); ctx.arc(cx, cy, R, a0, a1); ctx.arc(cx, cy, R * 0.6, a1, a0, true); ctx.closePath(); }, 218 + (i % 2) * 12, 68, 22 + (i % 2) * 8 + r() * 6);
     }
+    // 太陽の光線（20本）
+    const nRay = 20;
+    for (let i = 0; i < nRay; i++) {
+      const a = -Math.PI / 2 + (i / nRay) * TAU;
+      const w = (Math.PI / nRay) * 0.5;
+      piece(() => {
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a - w) * R * 0.22, cy + Math.sin(a - w) * R * 0.22);
+        ctx.lineTo(cx + Math.cos(a) * R * 0.6, cy + Math.sin(a) * R * 0.6);
+        ctx.lineTo(cx + Math.cos(a + w) * R * 0.22, cy + Math.sin(a + w) * R * 0.22);
+        ctx.closePath();
+      }, 42 - (i % 2) * 12, 100, 54 + (i % 2) * 8);
+    }
+    // 月の満ち欠け（8つ）
+    for (let i = 0; i < 8; i++) {
+      const a = -Math.PI / 2 + (i / 8) * TAU;
+      const mx = cx + Math.cos(a) * R * 0.8;
+      const my = cy + Math.sin(a) * R * 0.8;
+      const mr = R * 0.12;
+      ctx.beginPath();
+      ctx.arc(mx, my, mr, 0, TAU);
+      ctx.fillStyle = '#10162c';
+      ctx.fill();
+      let p = i / 8;
+      const flip = p > 0.5;
+      if (flip) p = 1 - p;
+      const c = Math.cos(p * TAU);
+      ctx.save();
+      ctx.translate(mx, my);
+      if (flip) ctx.scale(-1, 1);
+      ctx.beginPath();
+      ctx.arc(0, 0, mr, -Math.PI / 2, Math.PI / 2, false);
+      ctx.ellipse(0, 0, Math.max(0.01, Math.abs(c)) * mr, mr, 0, Math.PI / 2, -Math.PI / 2, c > 0);
+      ctx.closePath();
+      ctx.fillStyle = '#f4f0d8';
+      ctx.fill();
+      ctx.restore();
+      ctx.beginPath();
+      ctx.arc(mx, my, mr, 0, TAU);
+      ctx.strokeStyle = '#120d0a';
+      ctx.lineWidth = lead;
+      ctx.stroke();
+    }
+    // 中心の太陽
     ctx.beginPath();
-    ctx.arc(cx, cy, R * 0.25, 0, TAU);
-    ctx.fillStyle = `hsl(${hue}, ${sat}%, 55%)`;
+    ctx.arc(cx, cy, R * 0.22, 0, TAU);
+    const sg = ctx.createRadialGradient(cx - R * 0.05, cy - R * 0.05, 0, cx, cy, R * 0.22);
+    sg.addColorStop(0, '#fff6c8');
+    sg.addColorStop(1, '#ffd24a');
+    ctx.fillStyle = sg;
     ctx.fill();
     ctx.strokeStyle = '#120d0a';
-    ctx.lineWidth = R * 0.04;
+    ctx.lineWidth = lead * 1.4;
     ctx.stroke();
     ctx.restore();
-    glow(ctx, cx, cy, R * 2.2, theme.light, 0.55);
+    // 窓の光がにじむ（ごく淡く、部屋全体へ）
+    glow(ctx, cx, cy, R * 2.4, theme.light, 0.28);
   }
 
   /** 尖頭アーチのパス */
@@ -719,7 +769,11 @@
     }
 
     // 窓からの光の筋
-    if (isWindow) godRays(ctx, vx, floorY - backH * 0.62, h * 1.1, 0.9, 16, theme.light, r, Math.PI / 2);
+    // 窓の光は筋にせず、部屋全体に柔らかく広がる光にする
+    if (isWindow) {
+      glow(ctx, vx, floorY - backH * 0.62, w * 0.62, theme.light, 0.24);
+      glow(ctx, vx, floorY - backH * 0.3, w * 0.5, theme.light, 0.14);
+    }
 
     // テーマごとの小物
     if (spec.theme === 'treasure') {
