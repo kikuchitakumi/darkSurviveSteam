@@ -306,11 +306,11 @@ export const en: Partial<Record<I18nKey, string>> & Record<string, string> = {
   'card.corpse_pile.name': 'Pile of Corpses',
   'card.corpse_pile.description': 'Deal damage equal to the HP you\nlost this battle ({damage}).',
   'card.curse_flame.name': 'Curse Flame',
-  'card.curse_flame.description': 'Apply Magic×1 ({curse}) Curse.',
+  'card.curse_flame.description': 'Apply Magic×0.5 ({curse}) Curse.',
   'card.death_curse.name': 'Death Curse',
-  'card.death_curse.description': 'Apply Magic×X ({curse}) Curse.\nX = remaining AP.',
+  'card.death_curse.description': 'Apply Magic×0.5X ({curse}) Curse.\nX = remaining AP.',
   'card.grudge.name': 'Ancient Grudge',
-  'card.grudge.description': 'Apply Curse equal to the current\nturn ({curse}).',
+  'card.grudge.description': 'Apply Curse equal to half the current\nturn ({curse}).',
 
   // ================= データの翻訳（状態異常） =================
   'status.strength.name': 'Strength',

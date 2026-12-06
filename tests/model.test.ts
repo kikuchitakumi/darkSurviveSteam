@@ -189,33 +189,35 @@ describe('戦闘：新カードの効果', () => {
     expect(ev0 - c.enemies[0].hp).toBe(baseStats.atk * 3);
   });
 
-  it('呪い：敵ターン終了時に呪いの数の半分（四捨五入）のダメージ。3ターンで消える', () => {
+  it('呪い：付与量は魔力の半分。敵ターン終了時に呪いの数だけダメージ。3ターンで消える', () => {
     const { c } = setup(fill('curse_flame'), ['rusted_sentry']);
     c.enemies[0].hp = c.enemies[0].maxHp = 999;
     c.playCard(c.hand[0].uid, 0);
-    expect(c.enemies[0].statuses.curse).toBe(baseStats.mag);
-    const half = Math.max(1, Math.round(baseStats.mag / 2));
+    const curse = Math.round(baseStats.mag * 0.5);
+    expect(c.enemies[0].statuses.curse).toBe(curse);
+    const half = curse;
     for (let turn = 1; turn <= 3; turn++) {
       const hp = c.enemies[0].hp;
       c.endTurn();
       expect(hp - c.enemies[0].hp).toBe(half);
       // 3回目のダメージの後で呪いが消える
-      expect(c.enemies[0].statuses.curse).toBe(turn < 3 ? baseStats.mag : undefined);
+      expect(c.enemies[0].statuses.curse).toBe(turn < 3 ? curse : undefined);
     }
   });
 
   it('呪い：もう一度かけると数が加算され、期間が3ターンに戻る', () => {
     const { c } = setup(fill('curse_flame'), ['rusted_sentry']);
     c.enemies[0].hp = c.enemies[0].maxHp = 999;
+    const curse = Math.round(baseStats.mag * 0.5);
     c.playCard(c.hand[0].uid, 0);
     c.endTurn();
     c.endTurn();
-    expect(c.enemies[0].statuses.curse).toBe(baseStats.mag);
+    expect(c.enemies[0].statuses.curse).toBe(curse);
     c.playCard(c.hand[0].uid, 0);
-    expect(c.enemies[0].statuses.curse).toBe(baseStats.mag * 2);
+    expect(c.enemies[0].statuses.curse).toBe(curse * 2);
     c.endTurn();
     c.endTurn();
-    expect(c.enemies[0].statuses.curse).toBe(baseStats.mag * 2);
+    expect(c.enemies[0].statuses.curse).toBe(curse * 2);
     c.endTurn();
     expect(c.enemies[0].statuses.curse).toBeUndefined();
   });

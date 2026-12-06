@@ -122,12 +122,12 @@ export const CARDS: CardDef[] = [
     effects: [{ kind: 'damage', amount: 0, scale: 'hpLostBattle', mult: 1 }] }),
 
   // ---- 攻撃・呪 ----
-  card({ id: 'curse_flame', name: '呪炎', description: '魔力×1（{curse}）の呪いを付与する。', type: 'attack', element: 'curse', rarity: 'common', cost: 1, target: 'enemy',
-    effects: [{ kind: 'status', status: 'curse', amount: 0, scale: 'mag', mult: 1, target: 'target' }] }),
-  card({ id: 'death_curse', name: '呪殺', description: '魔力×X（{curse}）の呪いを付与する。\nX＝残りの行動値（AP）。', type: 'attack', element: 'curse', rarity: 'rare', cost: 'X', target: 'enemy',
-    effects: [{ kind: 'status', status: 'curse', amount: 0, scale: 'mag', mult: 1, xMult: true, target: 'target' }] }),
+  card({ id: 'curse_flame', name: '呪炎', description: '魔力×0.5（{curse}）の呪いを付与する。', type: 'attack', element: 'curse', rarity: 'common', cost: 1, target: 'enemy',
+    effects: [{ kind: 'status', status: 'curse', amount: 0, scale: 'mag', mult: 0.5, target: 'target' }] }),
+  card({ id: 'death_curse', name: '呪殺', description: '魔力×0.5X（{curse}）の呪いを付与する。\nX＝残りの行動値（AP）。', type: 'attack', element: 'curse', rarity: 'rare', cost: 'X', target: 'enemy',
+    effects: [{ kind: 'status', status: 'curse', amount: 0, scale: 'mag', mult: 0.5, xMult: true, target: 'target' }] }),
   card({ id: 'grudge', name: '積年の恨み', description: '現在のターン数と同じだけ\n（{curse}）呪いを付与する。', type: 'attack', element: 'curse', rarity: 'rare', cost: 3, target: 'enemy',
-    effects: [{ kind: 'status', status: 'curse', amount: 0, scale: 'turn', mult: 1, target: 'target' }] }),
+    effects: [{ kind: 'status', status: 'curse', amount: 0, scale: 'turn', mult: 0.5, target: 'target' }] }),
 ];
 
 // -------------------------------------------------------------

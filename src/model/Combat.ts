@@ -311,11 +311,11 @@ export class Combat {
       this.enemyAct(e);
       if (this.checkEnd()) return;
     }
-    // 敵ターンの終了時：呪いの数の半分（四捨五入）のダメージ（シールド無視）。呪いは3ターンで消える
+    // 敵ターンの終了時：呪いの数と同じだけダメージ（シールド無視）。呪いは3ターンで消える
     for (const e of this.enemies) {
       const curse = e.statuses.curse ?? 0;
       if (e.dead || curse <= 0) continue;
-      this.dealDamage({ side: 'enemy', index: e.index }, Math.max(1, Math.round(curse / 2)), false, 'curse');
+      this.dealDamage({ side: 'enemy', index: e.index }, curse, false, 'curse');
       this.tickCurseTurns({ side: 'enemy', index: e.index });
     }
     if (this.checkEnd()) return;

@@ -106,7 +106,7 @@ export const STATUS_EFFECTS: Record<StatusId, StatusDef> = {
   curse: {
     id: 'curse',
     name: '呪い',
-    description: '敵ターンの終了時に、呪いの数（{n}）の半分（四捨五入）のダメージを受ける。3ターンで消える。重ねがけすると数が加算され、期間は3ターンに戻る。',
+    description: '敵ターンの終了時に、呪いの数（{n}）と同じだけダメージを受ける。3ターンで消える。重ねがけすると数が加算され、期間は3ターンに戻る。',
     polarity: 'debuff',
     decay: 'custom',
     icon: 'images/ui/status_curse.png',
