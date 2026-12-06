@@ -108,7 +108,7 @@ export async function showRewards(lines: RewardLine[], cardChoices: string[], nu
       el.addEventListener('mouseenter', () => Audio.play('se_hover'));
       el.addEventListener('click', (ev) => {
         ev.stopPropagation();
-        if (el !== focused) focus(el);
+        focus(el === focused ? null : el); // もう一度クリックで元に戻す
       });
       cards.append(el);
       animate(el, [{ opacity: 0, transform: 'translateY(60px) rotateY(90deg)' }, { opacity: 1, transform: 'none' }], { duration: 450, delay: i * 120, easing: 'cubic-bezier(.2,1.1,.4,1)', fill: 'backwards' });
