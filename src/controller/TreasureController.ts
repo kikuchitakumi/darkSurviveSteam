@@ -10,6 +10,7 @@
 import { Audio } from '@/core/AudioManager';
 import { getCard } from '@/data/cards';
 import { getEquipment } from '@/data/equipment';
+import { offerItemSwap } from '@/view/panels/ItemSwapPanel';
 import { getItem } from '@/data/items';
 import { IMAGES } from '@/data/images';
 import { TREASURE_CHESTS } from '@/data/treasures';
@@ -68,6 +69,7 @@ export async function runTreasure(ctx: GameController): Promise<void> {
     for (const id of loot.items) {
       const name = itemName(getItem(id));
       if (gs.addItem(id)) got.push(name);
+      else if (await offerItemSwap(gs, id)) got.push(name);
       else ui.toast(t('reward.itemFull', { name }), 'bad');
     }
     for (const id of loot.cards) { gs.addCard(id); got.push(cardName(getCard(id))); }

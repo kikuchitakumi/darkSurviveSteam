@@ -275,3 +275,13 @@
 .debug-stamp { position: absolute; left: 10px; top: 78px; z-index: 9998; padding: 1px 8px; border-radius: 4px; font-size: 16px; font-family: monospace; color: #e8d8a8; background: rgba(0, 0, 0, 0.6); pointer-events: none; }
 .update-close { font: inherit; font-size: 20px; line-height: 1; width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.12); color: #f0e4c8; cursor: pointer; }
 .update-close:hover { background: rgba(255, 255, 255, 0.25); }
+
+/* アイテムの交換 */
+.swap-body { display: flex; flex-direction: column; gap: 10px; }
+.swap-head { font-size: 22px; color: var(--c-gold-bright); letter-spacing: 0.1em; margin-top: 6px; }
+.swap-item { display: flex; align-items: center; gap: 16px; padding: 8px 14px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(224, 170, 69, 0.25); }
+.swap-item img { width: 64px; height: 64px; object-fit: contain; }
+.swap-item.pickable { cursor: pointer; }
+.swap-item.pickable:hover { background: rgba(255, 200, 80, 0.16); border-color: var(--c-gold-bright); }
+.swap-name { font-size: 24px; font-weight: 800; }
+.swap-desc { font-size: 18px; color: var(--c-text-dim); line-height: 1.4; }

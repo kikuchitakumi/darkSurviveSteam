@@ -33,7 +33,8 @@ export type PendingOutcome =
   | { kind: 'card'; cardId: string }
   | { kind: 'equipment'; equipmentId: string }
   | { kind: 'battle'; elite: boolean }
-  | { kind: 'levelUp'; levels: number[] };
+  | { kind: 'levelUp'; levels: number[] }
+  | { kind: 'itemFull'; itemId: string };
 
 export interface AppliedOutcome {
   /** 画面に出す短い結果メッセージ（トースト等） */
@@ -64,7 +65,7 @@ export function applyOutcomes(gs: GameState, outcomes: EventOutcome[], rng: Rand
       }
       case 'item':
         if (gs.addItem(o.itemId)) res.notes.push({ text: labels.item(o.itemId), good: true });
-        else res.notes.push({ text: labels.itemFull(o.itemId), good: false });
+        else res.pending.push({ kind: 'itemFull', itemId: o.itemId });
         break;
       case 'key': { const c = o.color === 'random' ? rng.pick(KEY_COLORS) : o.color; gs.addKey(c); res.notes.push({ text: labels.key(c), good: true }); break; }
       case 'stat': gs.addBaseStat(o.stat, o.amount); res.notes.push({ text: labels.stat(o.stat, o.amount), good: o.amount >= 0 }); break;

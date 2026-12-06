@@ -14,6 +14,7 @@ import { t } from '@/i18n';
 import { Combat, type BattleKind } from '@/model/Combat';
 import { rollBattleReward } from '@/model/Loot';
 import { ui } from '@/view/ui';
+import { offerItemSwap } from '@/view/panels/ItemSwapPanel';
 import { showRewards, type RewardLine } from '@/view/scenes/RewardScene';
 import { cardName, equipName, itemName, keyName } from '@/view/text';
 import { openStatusPanel } from '@/view/panels/StatusPanel';
@@ -33,6 +34,7 @@ export async function runRewards(ctx: GameController, kind: BattleKind): Promise
   if (reward.itemId) {
     const def = getItem(reward.itemId);
     if (gs.addItem(reward.itemId)) lines.push({ icon: def.image, text: t('reward.item', { name: itemName(def) }), kind: 'item' });
+    else if (await offerItemSwap(gs, reward.itemId)) lines.push({ icon: def.image, text: t('item.swapped', { name: itemName(def) }), kind: 'item' });
     else lines.push({ icon: def.image, text: t('reward.itemFull', { name: itemName(def) }), kind: 'warn' });
   }
   if (reward.key) {

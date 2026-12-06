@@ -16,6 +16,7 @@ import { showObjectScene } from '@/view/scenes/ObjectScene';
 import { cardName, itemName, keyName } from '@/view/text';
 import { openStatusPanel } from '@/view/panels/StatusPanel';
 import { showHpChange } from '@/view/panels/HpChangePanel';
+import { offerItemSwap } from '@/view/panels/ItemSwapPanel';
 import { showOutcomeList } from '@/view/panels/OutcomePanel';
 import { td } from '@/i18n';
 import { runBattle } from './BattleController';
@@ -79,6 +80,12 @@ export async function runEvent(ctx: GameController): Promise<'ok' | 'lost'> {
       ui.toast(t('reward.cardAdded', { name: cardName(getCard(p.cardId)) }), 'good');
     } else if (p.kind === 'equipment') await ctx.giveEquipment(p.equipmentId);
     else if (p.kind === 'levelUp') await openStatusPanel(gs, { levelUp: p.levels });
+    else if (p.kind === 'itemFull') {
+      // 枠がいっぱいの時は、持ち物と交換するか選ばせる
+      const name = itemName(getItem(p.itemId));
+      if (await offerItemSwap(gs, p.itemId)) ui.toast(t('item.swapped', { name }), 'good');
+      else ui.toast(t('reward.itemFull', { name }), 'bad');
+    }
     else if (p.kind === 'battle') {
       const r = await runBattle(ctx, p.elite ? 'elite' : 'normal');
       if (r === 'lost') return 'lost';
