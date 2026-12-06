@@ -434,7 +434,7 @@ export class BattleScene {
       const def = STATUS_EFFECTS[k];
       // 呪いは、残りターン数も見せる（アイコンの左下の「3T」と、説明文）
       const turns = k === 'curse' && curseTurns > 0 ? curseTurns : 0;
-      const icon = h(`div.status-icon.${def.polarity}`, {}, [img(def.icon), h('span', {}, k === 'stun' ? '' : String(v)), turns ? h('i.status-turns', {}, `${turns}T`) : null]);
+      const icon = h(`div.status-icon.${def.polarity}`, {}, [img(def.icon), h('span', {}, k === 'stun' ? '' : String(v)), turns ? h('i.status-turns', {}, t('status.turnsShort', { n: turns })) : null]);
       attachTooltip(icon, () => ({ title: statusName(k), body: statusDesc(k, v) + (turns ? `
 ${t('status.turnsLeft', { n: turns })}` : '') }));
       el.append(icon);

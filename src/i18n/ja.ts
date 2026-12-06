@@ -178,6 +178,7 @@ export const ja = {
   'reward.back': '戻る',
   'reward.item': 'アイテム：{name}',
   'reward.itemFull': 'アイテムがいっぱいで {name} を持てなかった',
+  'status.turnsShort': '残{n}',
   'status.turnsLeft': '残り {n} ターン',
   'status.bonusHint': '装備による補正（合計に含まれている）',
   'status.boonHint': '塔の加護による補正（合計に含まれている）',

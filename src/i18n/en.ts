@@ -143,6 +143,7 @@ export const en: Partial<Record<I18nKey, string>> & Record<string, string> = {
   'reward.back': 'Back',
   'reward.item': 'Item: {name}',
   'reward.itemFull': 'No room for {name}',
+  'status.turnsShort': '{n}T',
   'status.turnsLeft': '{n} turns left',
   'status.bonusHint': 'Bonus from equipment (already included in the total)',
   'status.boonHint': 'Bonus from boons (already included in the total)',
