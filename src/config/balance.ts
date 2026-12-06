@@ -149,6 +149,8 @@ export const BALANCE = {
   CARD_REMOVE_BASE: 100,
   CARD_REMOVE_STEP: 0,
   CARD_REMOVE_PER_SHOP: 2,
+  /** 呪いが続くターン数（付与のたびに戻る）。毎ターンの呪いのダメージは、呪いの数の半分 */
+  CURSE_TURNS: 3,
   /** 闇商人の価格倍率 */
   DARK_PRICE_MULTIPLIER: 1.5,
 } as const;

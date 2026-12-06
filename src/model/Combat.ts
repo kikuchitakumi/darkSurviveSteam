@@ -311,10 +311,12 @@ export class Combat {
       this.enemyAct(e);
       if (this.checkEnd()) return;
     }
-    // 敵ターンの終了時：呪いの数だけダメージ（シールド無視・呪いは減らない）
+    // 敵ターンの終了時：呪いの数の半分（四捨五入）のダメージ（シールド無視）。呪いは3ターンで消える
     for (const e of this.enemies) {
       const curse = e.statuses.curse ?? 0;
-      if (!e.dead && curse > 0) this.dealDamage({ side: 'enemy', index: e.index }, curse, false, 'curse');
+      if (e.dead || curse <= 0) continue;
+      this.dealDamage({ side: 'enemy', index: e.index }, Math.max(1, Math.round(curse / 2)), false, 'curse');
+      this.tickCurseTurns({ side: 'enemy', index: e.index });
     }
     if (this.checkEnd()) return;
     for (const e of this.enemies) if (!e.dead) this.endOfTurnStatuses({ side: 'enemy', index: e.index });
@@ -685,7 +687,31 @@ export class Combat {
     }
     s[status] = (s[status] ?? 0) + amount;
     if ((s[status] ?? 0) <= 0) delete s[status];
+    // 呪いは付与のたびに残りターンを3に戻し、数は加算される
+    if (status === 'curse' && amount > 0) this.curseTurns.set(this.refKey(r), BALANCE.CURSE_TURNS);
     this.emit({ t: 'status', target: r, status, delta: amount, total: s[status] ?? 0 });
+  }
+
+  /** 呪いの残りターン（付与した対象ごと） */
+  private curseTurns = new Map<string, number>();
+  private refKey(r: Ref): string {
+    return r.side === 'player' ? 'p' : `e${r.index}`;
+  }
+
+  /** 呪いの残りターンを1減らし、0になったら呪いを消す */
+  private tickCurseTurns(r: Ref): void {
+    const key = this.refKey(r);
+    const left = (this.curseTurns.get(key) ?? BALANCE.CURSE_TURNS) - 1;
+    if (left > 0) {
+      this.curseTurns.set(key, left);
+      return;
+    }
+    this.curseTurns.delete(key);
+    const s = this.statusesOf(r);
+    const v = s.curse ?? 0;
+    if (v <= 0) return;
+    delete s.curse;
+    this.emit({ t: 'status', target: r, status: 'curse', delta: -v, total: 0 });
   }
 
   /** ターン終了時の状態異常の減少処理 */
