@@ -48,6 +48,27 @@ export const ZONES: ZoneDef[] = [
   },
 ];
 
+/** 10階ごとの「ステージ」：背景と通常戦闘のBGMが切り替わる（敵の出現などは、20階ごとのゾーンのまま） */
+export interface StageDef {
+  /** ステージ番号（1～10。1〜10F が1、…、91〜100F が10） */
+  stage: number;
+  floorBackground: string;
+  battleBackground: string;
+  /** 通常戦闘のBGM（data/audio.ts のキー） */
+  battleBgm: string;
+}
+
+export const STAGES: StageDef[] = Array.from({ length: 10 }, (_, i) => ({
+  stage: i + 1,
+  floorBackground: `images/bg/bg_tower_stage${i + 1}.webp`,
+  battleBackground: `images/bg/bg_battle_stage${i + 1}.webp`,
+  battleBgm: `bgm_battle_s${i + 1}`,
+}));
+
+export function getStage(floor: number): StageDef {
+  return STAGES[Math.min(STAGES.length, Math.max(1, Math.ceil(floor / 10))) - 1];
+}
+
 export function getZone(zone: number): ZoneDef {
   return ZONES[Math.min(ZONES.length, Math.max(1, zone)) - 1];
 }

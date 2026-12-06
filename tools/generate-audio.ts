@@ -427,6 +427,17 @@ const BGM_RECIPES: Record<string, () => Float32Array> = {
   },
   // ---- 通常戦闘：110BPM ----
   bgm_battle: () => battleTrack(110, 16, { bassPattern: [38, 38, 50, 38, 41, 38, 40, 36], drive: 1.8, seed: 21 }),
+  // ---- 通常戦闘：10階ごとに違う曲（背景と合わせる） ----
+  bgm_battle_s1: () => battleTrack(108, 16, { bassPattern: [38, 38, 50, 38, 41, 38, 40, 36], drive: 1.8, seed: 21 }),
+  bgm_battle_s2: () => battleTrack(112, 16, { bassPattern: [40, 40, 52, 40, 43, 40, 42, 38], drive: 1.9, seed: 121 }),
+  bgm_battle_s3: () => battleTrack(116, 16, { bassPattern: [36, 36, 48, 36, 39, 36, 38, 34], drive: 2, seed: 131 }),
+  bgm_battle_s4: () => battleTrack(120, 16, { bassPattern: [41, 41, 53, 41, 44, 41, 43, 39], drive: 2.1, sixteenth: true, seed: 141 }),
+  bgm_battle_s5: () => battleTrack(124, 16, { bassPattern: [38, 38, 41, 38, 45, 38, 44, 41], drive: 2.3, sixteenth: true, seed: 151 }),
+  bgm_battle_s6: () => battleTrack(100, 16, { bassPattern: [43, 43, 55, 43, 46, 43, 45, 41], drive: 1.6, seed: 161 }),
+  bgm_battle_s7: () => battleTrack(106, 16, { bassPattern: [45, 45, 57, 45, 48, 45, 47, 43], drive: 1.8, seed: 171 }),
+  bgm_battle_s8: () => battleTrack(112, 16, { bassPattern: [40, 40, 43, 40, 47, 40, 46, 43], drive: 2, sixteenth: true, seed: 181 }),
+  bgm_battle_s9: () => battleTrack(120, 16, { bassPattern: [36, 36, 39, 36, 43, 36, 42, 39], drive: 2.4, sixteenth: true, seed: 191 }),
+  bgm_battle_s10: () => battleTrack(128, 16, { bassPattern: [38, 38, 44, 38, 38, 44, 43, 41], drive: 2.8, sixteenth: true, seed: 201 }),
   // ---- 強敵戦：125BPM ----
   bgm_elite: () => battleTrack(125, 16, { bassPattern: [38, 38, 39, 38, 44, 38, 43, 39], drive: 2.5, sixteenth: true, seed: 33 }),
   // ---- ボス戦：140BPM・重厚 ----

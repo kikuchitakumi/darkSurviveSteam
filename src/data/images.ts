@@ -13,7 +13,7 @@ import { ITEMS, KEYS } from './items';
 import { EQUIPMENT } from './equipment';
 import { STATUS_EFFECTS } from './statusEffects';
 import { TREASURE_CHESTS } from './treasures';
-import { ZONES, FIRST_FLOOR, ROUTE_VISUALS } from './floors';
+import { ZONES, STAGES, FIRST_FLOOR, ROUTE_VISUALS } from './floors';
 import { EVENTS } from './events';
 
 export const IMAGES = {
@@ -122,6 +122,7 @@ export function collectAllImagePaths(): string[] {
   Object.values(STATUS_EFFECTS).forEach((s) => set.add(s.icon));
   Object.values(TREASURE_CHESTS).forEach((t) => set.add(t.image));
   ZONES.forEach((z) => { set.add(z.floorBackground); set.add(z.battleBackground); });
+  STAGES.forEach((st) => { set.add(st.floorBackground); set.add(st.battleBackground); });
   set.add(FIRST_FLOOR.background);
   Object.values(ROUTE_VISUALS).forEach((r) => set.add(r.image));
   EVENTS.forEach((e) => { set.add(e.background); if (e.object) set.add(e.object); });

@@ -77,6 +77,16 @@ export const BGM = {
   bgm_monolith: { file: 'audio/bgm/bgm_monolith.mp3', volume: 0.5, usage: 'モノリスとの会話（低い鐘と重い響き）' },
   bgm_flora: { file: 'audio/bgm/bgm_flora.mp3', volume: 0.5, usage: 'フローラとの会話（オルゴールのやさしい曲）' },
   bgm_reaper: { file: 'audio/bgm/bgm_reaper.mp3', volume: 0.5, usage: '死神との会話（不協和音と弔いの鐘）' },
+  bgm_battle_s1: { file: 'audio/bgm/bgm_battle_s1.mp3', volume: 0.5, usage: '通常戦闘（1〜10F）' },
+  bgm_battle_s2: { file: 'audio/bgm/bgm_battle_s2.mp3', volume: 0.5, usage: '通常戦闘（11〜20F）' },
+  bgm_battle_s3: { file: 'audio/bgm/bgm_battle_s3.mp3', volume: 0.5, usage: '通常戦闘（21〜30F）' },
+  bgm_battle_s4: { file: 'audio/bgm/bgm_battle_s4.mp3', volume: 0.5, usage: '通常戦闘（31〜40F）' },
+  bgm_battle_s5: { file: 'audio/bgm/bgm_battle_s5.mp3', volume: 0.5, usage: '通常戦闘（41〜50F）' },
+  bgm_battle_s6: { file: 'audio/bgm/bgm_battle_s6.mp3', volume: 0.5, usage: '通常戦闘（51〜60F）' },
+  bgm_battle_s7: { file: 'audio/bgm/bgm_battle_s7.mp3', volume: 0.5, usage: '通常戦闘（61〜70F）' },
+  bgm_battle_s8: { file: 'audio/bgm/bgm_battle_s8.mp3', volume: 0.5, usage: '通常戦闘（71〜80F）' },
+  bgm_battle_s9: { file: 'audio/bgm/bgm_battle_s9.mp3', volume: 0.5, usage: '通常戦闘（81〜90F）' },
+  bgm_battle_s10: { file: 'audio/bgm/bgm_battle_s10.mp3', volume: 0.5, usage: '通常戦闘（91〜100F）' },
   bgm_moon: { file: 'audio/bgm/bgm_moon.mp3', volume: 0.5, usage: '月SIDE（50階〜）の探索（冷たく澄んだ月明かり）' },
   bgm_moon_battle: { file: 'audio/bgm/bgm_moon_battle.mp3', volume: 0.5, usage: '月SIDE（50階〜）の通常戦闘・強敵戦' },
   bgm_gameover: { file: 'audio/bgm/bgm_gameover.mp3', volume: 0.5, usage: 'ゲームオーバー' },
@@ -95,8 +105,11 @@ export function towerBgm(floor: number, zoneBgm: BgmKey = 'bgm_tower'): BgmKey {
 
 /** 通常戦闘・強敵戦の曲（月SIDEでは専用の曲） */
 export function fightBgm(floor: number, kind: 'normal' | 'elite'): BgmKey {
-  if (floor >= MOON_SIDE_FLOOR) return 'bgm_moon_battle';
-  return kind === 'elite' ? 'bgm_elite' : 'bgm_battle';
+  // 強敵戦は、今まで通り（太陽SIDE＝強敵の曲、月SIDE＝月の戦闘曲）
+  if (kind === 'elite') return floor >= MOON_SIDE_FLOOR ? 'bgm_moon_battle' : 'bgm_elite';
+  // 通常戦闘は、10階ごとに曲が変わる（背景と合わせる）
+  const stage = Math.min(10, Math.max(1, Math.ceil(floor / 10)));
+  return `bgm_battle_s${stage}` as BgmKey;
 }
 
 /** ボスごとの曲（敵ID → BGM）。ここに無いボスは bgm_boss */

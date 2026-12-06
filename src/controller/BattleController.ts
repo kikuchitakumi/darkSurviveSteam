@@ -11,7 +11,7 @@
 import { Audio } from '@/core/AudioManager';
 import { BALANCE, zoneOfFloor } from '@/config/balance';
 import { BOSS_BGM, fightBgm } from '@/data/audio';
-import { getZone } from '@/data/floors';
+import { getStage, getZone } from '@/data/floors';
 import { getItem } from '@/data/items';
 import { Combat, type BattleKind } from '@/model/Combat';
 import { generateEncounter } from '@/model/FloorGenerator';
@@ -42,7 +42,7 @@ export async function runBattle(ctx: GameController, kind: BattleKind, enemyIds?
   let scene!: BattleScene;
   await ui.stage.fadeTransition(() => {
     scene = new BattleScene(combat, {
-      background: zone.battleBackground,
+      background: getStage(floor).battleBackground,
       ambient: AMBIENT_BY_ZONE[zone.zone],
       tint: kind === 'boss' ? 'radial-gradient(ellipse at center, rgba(0,0,0,0) 30%, rgba(90,0,0,0.55) 100%)' : kind === 'elite' ? 'rgba(60,0,30,0.25)' : undefined,
     });

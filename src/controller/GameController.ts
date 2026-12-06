@@ -21,7 +21,7 @@ import { Storage } from '@/core/Storage';
 import { BALANCE, zoneOfFloor } from '@/config/balance';
 import { getStarterDeck, getCard } from '@/data/cards';
 import { getEquipment } from '@/data/equipment';
-import { FIRST_FLOOR, ROUTE_VISUALS, getZone } from '@/data/floors';
+import { FIRST_FLOOR, ROUTE_VISUALS, getStage, getZone } from '@/data/floors';
 import { getItem } from '@/data/items';
 import { IMAGES, collectAllImagePaths } from '@/data/images';
 import { t } from '@/i18n';
@@ -384,7 +384,7 @@ export class GameController {
     let scene!: ReturnType<typeof showObjectScene>;
     await ui.stage.fadeTransition(() => {
       scene = showObjectScene({
-        background: zone.floorBackground,
+        background: getStage(floor).floorBackground,
         ambient: zone.zone >= 4 ? 'embers' : zone.zone === 3 ? 'ash' : 'dust',
         tint: isBossFloor(floor) ? 'rgba(80,0,0,0.3)' : undefined,
         objects: routes.map((r, i) => ({

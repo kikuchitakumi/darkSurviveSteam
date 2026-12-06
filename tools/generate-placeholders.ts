@@ -25,7 +25,7 @@ import { ITEMS, KEYS } from '../src/data/items';
 import { EQUIPMENT } from '../src/data/equipment';
 import { STATUS_EFFECTS } from '../src/data/statusEffects';
 import { TREASURE_CHESTS } from '../src/data/treasures';
-import { ZONES, FIRST_FLOOR, ROUTE_VISUALS } from '../src/data/floors';
+import { ZONES, STAGES, FIRST_FLOOR, ROUTE_VISUALS } from '../src/data/floors';
 import { EVENTS } from '../src/data/events';
 import { IMAGES, collectAllImagePaths } from '../src/data/images';
 
@@ -84,6 +84,10 @@ function buildSpecs(): Spec[] {
   ZONES.forEach((z) => {
     list.push(spec(z.floorBackground, 'background', 1920, 1080, `背景：塔の内部 ZONE${z.zone}「${z.name}」(${(z.zone - 1) * 20 + 1}F〜${z.zone * 20}F)`, { theme: `tower${z.zone}` }));
     list.push(spec(z.battleBackground, 'background', 1920, 1080, `背景：戦闘画面 ZONE${z.zone}「${z.name}」`, { theme: `tower${z.zone}`, kind: 'battle' }));
+  });
+  STAGES.forEach((st) => {
+    list.push(spec(st.floorBackground, 'background', 1920, 1080, `背景：塔の内部 ステージ${st.stage}（${(st.stage - 1) * 10 + 1}F〜${st.stage * 10}F）`, { theme: `stage${st.stage}` }));
+    list.push(spec(st.battleBackground, 'background', 1920, 1080, `背景：戦闘画面 ステージ${st.stage}`, { theme: `stage${st.stage}`, kind: 'battle' }));
   });
   list.push(spec(FIRST_FLOOR.background, 'background', 1920, 1080, '背景：1F 塔の入口', { theme: 'entrance' }));
   const bgTitles: Record<string, string> = {
