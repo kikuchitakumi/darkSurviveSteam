@@ -36,16 +36,16 @@
   --ink: #22120a;
   --ink-soft: #5a3a1e;
 }
-.card.type-attack { --type-a: #c8342a; --type-b: #4a0606; --type-light: #ffb0a0; }
-.card.type-defense { --type-a: #3a78d0; --type-b: #0a1c44; --type-light: #b8d6ff; }
-.card.type-buff { --type-a: #d09a24; --type-b: #4a2e04; --type-light: #ffe2a0; }
-.card.type-debuff { --type-a: #8a4ad8; --type-b: #24083e; --type-light: #dcc0ff; }
-.card.type-special { --type-a: #2fa868; --type-b: #06301a; --type-light: #b0ffd0; }
-.card.type-support { --type-a: #c99626; --type-b: #3e2704; --type-light: #ffe2a0; }
-.card.element-sword { --type-a: #d0443a; --type-b: #3a060c; --type-light: #ffc0c0; }
-.card.element-magic { --type-a: #7a62f0; --type-b: #12083e; --type-light: #d8d0ff; }
-.card.element-blood { --type-a: #b0101e; --type-b: #2a0004; --type-light: #ff8a90; }
-.card.element-curse { --type-a: #4ea052; --type-b: #0a1e0e; --type-light: #c8ffb8; }
+.card.type-attack { --type-a: #e8501e; --type-b: #331106; --type-light: #f5b9a5; }
+.card.type-defense { --type-a: #2f86ff; --type-b: #0a1d38; --type-light: #abceff; }
+.card.type-buff { --type-a: #ffd23c; --type-b: #382e0d; --type-light: #ffedb1; }
+.card.type-debuff { --type-a: #1fb89a; --type-b: #062821; --type-light: #a5e2d6; }
+.card.type-special { --type-a: #d8d8f0; --type-b: #2f2f34; --type-light: #efeff9; }
+.card.type-support { --type-a: #f0b820; --type-b: #342807; --type-light: #f9e2a5; }
+.card.element-sword { --type-a: #e02828; --type-b: #310808; --type-light: #f2a9a9; }
+.card.element-magic { --type-a: #a24bff; --type-b: #231038; --type-light: #d9b7ff; }
+.card.element-blood { --type-a: #c8105a; --type-b: #2c0313; --type-light: #e99fbd; }
+.card.element-curse { --type-a: #6cc22a; --type-b: #172a09; --type-light: #c4e6a9; }
 
 /* ---------- 傾き・影 ---------- */
 .card-tilt {
@@ -310,3 +310,7 @@
 [data-lite] .card-tilt *::before,
 [data-lite] .card-tilt *::after { translate: none !important; transform-style: flat !important; }
 [data-lite] .card-foil { display: none !important; }
+
+/* 種類の違いが一目で分かるよう、種類名の帯と名札を種類の色で染める */
+.card-type { border-radius: 9px; background: color-mix(in srgb, var(--type-a) 38%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--type-a) 70%, transparent); }
+.card-plate { box-shadow: inset 0 0 0 40px color-mix(in srgb, var(--type-a) 22%, transparent); }

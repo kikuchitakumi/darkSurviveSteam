@@ -199,8 +199,8 @@ function buildGeometries() {
 const TRIM: Record<Rarity, number> = { basic: 0xb07a46, common: 0xc9ced6, rare: 0xe0b050, legendary: 0xe8b84e };
 /** 種類・系統の色（名札の宝石） */
 export const TYPE_COLOR: Record<string, number> = {
-  attack: 0xc8342a, defense: 0x3a78d0, support: 0xc99626, buff: 0xd09a24, debuff: 0x8a4ad8, special: 0x2fa868,
-  sword: 0xd0443a, magic: 0x7a62f0, blood: 0xb0101e, curse: 0x4ea052,
+  attack: 0xe8501e, defense: 0x2f86ff, support: 0xf0b820, buff: 0xffd23c, debuff: 0x1fb89a, special: 0xd8d8f0,
+  sword: 0xe02828, magic: 0xa24bff, blood: 0xc8105a, curse: 0x6cc22a,
 };
 
 const matCache = new Map<string, THREE.Material>();
@@ -388,6 +388,11 @@ function drawDescription(ctx: CanvasRenderingContext2D, paras: Token[][], long: 
   }
 }
 
+/** 0xRRGGBB を rgba 文字列にする */
+function cssColor(v: number, a: number): string {
+  return `rgba(${(v >> 16) & 255},${(v >> 8) & 255},${v & 255},${a})`;
+}
+
 export interface FaceInput {
   def: CardDef;
   desc: Token[][];
@@ -412,10 +417,19 @@ export async function renderFace(inp: FaceInput): Promise<THREE.Texture> {
     (ctx as any).letterSpacing = '2.3px';
     const tw = ctx.measureText(inp.typeLabel).width;
     const x0 = 110 - (tw + 19) / 2;
-    ctx.globalAlpha = 0.85;
+    // 種類名の帯を種類の色で塗る
+    const tc = TYPE_COLOR[inp.def.element ?? inp.def.type] ?? 0xc8342a;
+    ctx.fillStyle = cssColor(tc, 0.5);
+    ctx.beginPath();
+    ctx.roundRect(x0 - 8, 204, tw + 19 + 16, 19, 9.5);
+    ctx.fill();
+    ctx.strokeStyle = cssColor(tc, 0.9);
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.globalAlpha = 0.95;
     ctx.drawImage(sigil, x0, 206, 15, 15);
     ctx.globalAlpha = 1;
-    ctx.fillStyle = '#5a3a1e';
+    ctx.fillStyle = '#2a140a';
     ctx.textBaseline = 'middle';
     ctx.fillText(inp.typeLabel, x0 + 19, 214);
     (ctx as any).letterSpacing = '0px';
@@ -431,6 +445,11 @@ export async function renderPlate(def: CardDef, name: string): Promise<THREE.Tex
   const [c, ctx] = canvas(220 * K, 38 * K);
   ctx.scale(K, K);
   ctx.drawImage(plate, 0, 0, 220, 38);
+  // 種類の色で名札を染める（板の形の中だけ）
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.fillStyle = cssColor(TYPE_COLOR[def.element ?? def.type] ?? 0xc8342a, 0.38);
+  ctx.fillRect(0, 0, 220, 38);
+  ctx.globalCompositeOperation = 'source-over';
   let size = 17;
   ctx.font = `800 ${size}px "Shippori Mincho B1", serif`;
   (ctx as any).letterSpacing = '1.4px';

@@ -229,7 +229,7 @@ class Card3D {
       });
     }
     const name = el.querySelector('.card-name')?.textContent ?? this.def.name;
-    const plateKey = `${this.def.rarity}|${name}`;
+    const plateKey = `${this.def.rarity}|${this.def.element ?? this.def.type}|${name}`;
     if (plateKey !== this.plateKey) {
       this.plateKey = plateKey;
       remember(plateCache, plateKey, () => renderPlate(this.def, name)).then((tex) => {
