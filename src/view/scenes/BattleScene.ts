@@ -337,22 +337,33 @@ export class BattleScene {
     }
     v.intent.classList.add('visible');
     v.intent.dataset.type = it.type;
+    const parts = it.parts ?? [];
+    if (parts.length >= 2) {
+      // 行動が複数ある時は、1回ごとに独立したアイコン（と数字）を横に並べる
+      const small = parts.length >= 3;
+      const acts = parts.map((p) => {
+        const icon =
+          p.kind === 'attack' ? IMAGES.intent.attack
+          : p.kind === 'block' ? IMAGES.intent.block
+          : p.kind === 'heal' ? IMAGES.intent.buff
+          : p.kind === 'summon' ? IMAGES.intent.special
+          : STATUS_EFFECTS[p.status!].icon;
+        const cls = p.kind === 'status' ? `intent-act.is-status.${STATUS_EFFECTS[p.status!].polarity}` : `intent-act.is-${p.kind}`;
+        const hasNum = p.kind !== 'summon' && p.amount !== undefined;
+        return h(`div.${cls}${small ? '.small' : ''}`, {}, [img(icon), hasNum ? h(`span.intent-num${p.kind === 'attack' ? '' : '.is-block'}`, {}, String(p.amount)) : null]);
+      });
+      v.intent.append(h('div.intent-row', {}, acts));
+      return;
+    }
     v.intent.append(img(IMAGES.intent[it.type]));
     // 攻撃・防御は、アイコンの右下に大きく数字を出す
-    if (it.damage !== undefined) {
-      // 攻撃が複数ある時は、「5・5」のように分けて見せる
-      const nums = (it.parts ?? []).filter((p) => p.kind === 'attack').map((p) => p.amount ?? 0);
-      // 1つずつ独立した札にして、横に並べる
-      const list = nums.length ? nums : [it.damage];
-      v.intent.append(h('div.intent-nums', {}, list.map((n) => h('span.intent-num', {}, String(n)))));
-    }
-    else {
-      const blk = it.parts?.find((p) => p.kind === 'block');
-      if (blk?.amount !== undefined) v.intent.append(h('span.intent-num.is-block', {}, String(blk.amount)));
-    }
-    // それ以外（状態異常の付与・回復・召喚）は、アイコン＋数字の小さなバッジをアイコンの上に並べる。
+    const atkPart = parts.find((p) => p.kind === 'attack');
+    const blk = parts.find((p) => p.kind === 'block');
+    if (atkPart?.amount !== undefined) v.intent.append(h('span.intent-num', {}, String(atkPart.amount)));
+    else if (blk?.amount !== undefined) v.intent.append(h('span.intent-num.is-block', {}, String(blk.amount)));
+    // 状態異常の付与・回復・召喚だけの行動は、アイコン＋数字の小さなバッジをアイコンの上に出す。
     // 文字での説明（効果の説明つき）は、アイコンにマウスを乗せる／長押しすると出る
-    const others = (it.parts ?? []).filter((p) => p.kind === 'status' || p.kind === 'heal' || p.kind === 'summon');
+    const others = parts.filter((p) => p.kind === 'status' || p.kind === 'heal' || p.kind === 'summon');
     if (others.length) {
       const badge = (cls: string, mark: string | HTMLElement, n?: number) => h(`div.intent-badge.${cls}`, {}, [mark, n === undefined ? null : String(n)]);
       const badges = others.map((p) => {
