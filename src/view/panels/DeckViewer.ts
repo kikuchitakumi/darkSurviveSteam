@@ -11,6 +11,7 @@ import type { DeckCard } from '@/model/GameState';
 import { h } from '../dom';
 import { createCardEl } from '../components/CardView';
 import { openModal, type ModalHandle } from '../components/Modal';
+import { openCardZoom } from '../components/CardZoom';
 import { three } from '../three/lazy';
 
 /** 一覧のカードを 3D で描く（モーダルの本文の範囲だけ。閉じると自動で片付く） */
@@ -37,7 +38,12 @@ export function setDeckNumbersProvider(fn: ((cardId: string) => Record<string, n
 }
 
 export function showDeck(cards: DeckCard[], title = t('deck.title', { n: cards.length })): void {
-  const grid = h('div.card-grid', {}, sortDeck(cards).map((c) => createCardEl(getCard(c.cardId), { uid: c.uid, numbers: numbersProvider?.(c.cardId) })));
+  // カードをクリックすると大きく表示して、説明をじっくり読める
+  const grid = h('div.card-grid.zoomable', {}, sortDeck(cards).map((c) => {
+    const el = createCardEl(getCard(c.cardId), { uid: c.uid, numbers: numbersProvider?.(c.cardId) });
+    el.addEventListener('click', () => void openCardZoom(getCard(c.cardId), { numbers: numbersProvider?.(c.cardId) }));
+    return el;
+  }));
   attach3D(openModal(title, grid, { cls: 'modal-wide' }), grid);
 }
 
@@ -52,9 +58,13 @@ export function pickCard(cards: DeckCard[], title: string): Promise<DeckCard | n
     let picked: DeckCard | null = null;
     const grid = h('div.card-grid.pickable', {}, sortDeck(cards).map((c) => {
       const el = createCardEl(getCard(c.cardId), { uid: c.uid, numbers: numbersProvider?.(c.cardId) });
-      el.addEventListener('click', () => {
-        picked = c;
-        m.close();
+      // クリックで大きく表示し、「このカードを選ぶ」で確定する
+      el.addEventListener('click', async () => {
+        const numbers = numbersProvider?.(c.cardId);
+        if (await openCardZoom(getCard(c.cardId), { numbers, confirmLabel: t('reward.confirmCard') })) {
+          picked = c;
+          m.close();
+        }
       });
       return el;
     }));

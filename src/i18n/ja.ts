@@ -199,6 +199,7 @@ export const ja = {
   'shop.itemFull': 'アイテムがいっぱいだ',
   'shop.thanks': '「まいど……」',
   'shop.leave': '店を出る',
+  'shop.buyFor': '{n} G で購入',
 
   // ---- 装備 ----
   'equip.slot.weapon': '武器',

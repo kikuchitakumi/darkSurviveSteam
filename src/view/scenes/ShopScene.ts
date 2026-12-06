@@ -16,6 +16,7 @@ import type { ShopEntry, ShopStock } from '@/model/Loot';
 import { animate, button, clear, fmt, h, img } from '../dom';
 import { ui } from '../ui';
 import { createCardEl } from '../components/CardView';
+import { openCardZoom } from '../components/CardZoom';
 import { three } from '../three/lazy';
 import { attachTooltip } from '../components/Tooltip';
 import { equipDesc, equipName, itemDesc, itemName, keyName } from '../text';
@@ -82,7 +83,12 @@ export function showShop(stock: ShopStock, hd: ShopHandlers): Promise<void> {
       stock.entries.forEach((e: ShopEntry, i) => {
         if (e.kind === 'card') {
           const el = h(`div.shop-item.shop-card${e.sold ? '.sold' : ''}`, {}, [createCardEl(getCard(e.id), { numbers: hd.numbersOf(e.id), small: true }), priceTag(e.price, e.sold)]);
-          el.addEventListener('click', () => buy(i));
+          // クリックで大きく表示してから、「購入」で確定する（売り切れは見るだけ）
+          el.addEventListener('click', async () => {
+            const numbers = hd.numbersOf(e.id);
+            const yes = await openCardZoom(getCard(e.id), { numbers, confirmLabel: e.sold ? undefined : t('shop.buyFor', { n: e.price }) });
+            if (yes) await buy(i);
+          });
           cards.push(el);
         } else {
           let icon = '';

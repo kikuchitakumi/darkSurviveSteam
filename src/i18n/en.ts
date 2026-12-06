@@ -160,6 +160,7 @@ export const en: Partial<Record<I18nKey, string>> & Record<string, string> = {
   'shop.itemFull': 'Your item slots are full',
   'shop.thanks': '"Pleasure doing business…"',
   'shop.leave': 'Leave',
+  'shop.buyFor': 'Buy for {n} G',
 
   'equip.slot.weapon': 'Weapon',
   'equip.slot.armor': 'Armor',
