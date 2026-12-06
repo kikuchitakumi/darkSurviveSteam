@@ -158,6 +158,8 @@ export const ja = {
   'intent.toYou': 'あなた',
   'intent.toSelf': '自分',
   'intent.toAllies': '味方全体',
+  'forecast.damage': '予想 −{n}（HP {hp} になる）',
+  'forecast.lethal': '危険！このターンで倒される（−{n}）',
   'battle.intent.tooltip': '{name}：{type}',
   'battle.items': 'アイテム',
 

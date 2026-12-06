@@ -78,7 +78,7 @@ export class BattleScene {
   private enemyViews = new Map<number, EnemyView>();
   private cardEls = new Map<string, HTMLElement>();
   private playing = new Map<string, HTMLElement>();
-  private player!: { hpFill: HTMLElement; hpLag: HTMLElement; hpText: HTMLElement; block: HTMLElement; statuses: HTMLElement };
+  private player!: { hpFill: HTMLElement; hpLag: HTMLElement; hpText: HTMLElement; block: HTMLElement; statuses: HTMLElement; forecast: HTMLElement; forecastLabel: HTMLElement; hpBar: HTMLElement };
   private apOrb!: HTMLElement;
   private drawCount!: HTMLElement;
   private discardCount!: HTMLElement;
@@ -176,13 +176,17 @@ export class BattleScene {
     const hpText = h('div.bar-text');
     const block = h('div.block-badge.leader-block', {}, [img(IMAGES.icon.block), h('span')]);
     const statuses = h('div.status-row.leader-status');
-    this.player = { hpFill, hpLag, hpText, block, statuses };
+    // 今のターンに敵から受ける予想ダメージ（HP バーの右端に赤い縞で重ねる）
+    const forecast = h('div.bar-forecast');
+    const forecastLabel = h('div.forecast-label');
+    const hpBar = h('div.bar.bar-hp.big', {}, [hpLag, hpFill, forecast, hpText]);
+    this.player = { hpFill, hpLag, hpText, block, statuses, forecast, forecastLabel, hpBar };
     const leader = h('div.leader', {}, [
       h('div.leader-portrait', {}, img(IMAGES.leaderPortrait)),
       h('div.leader-frame', {}, img(IMAGES.leaderFrame)),
       block,
     ]);
-    const hpPlate = h('div.leader-hp', {}, [img(IMAGES.icon.hp, 'leader-hp-icon'), h('div.bar.bar-hp.big', {}, [hpLag, hpFill, hpText])]);
+    const hpPlate = h('div.leader-hp', {}, [img(IMAGES.icon.hp, 'leader-hp-icon'), hpBar, forecastLabel]);
     const panel = h('div.player-panel', {}, [statuses, leader, hpPlate]);
 
     // ---- AP（クリスタルの数で表示） ----
@@ -323,6 +327,11 @@ export class BattleScene {
     v.intent.dataset.type = it.type;
     v.intent.append(img(IMAGES.intent[it.type]));
     if (it.damage !== undefined) v.intent.append(h('span.intent-num', {}, `${it.damage}${(it.hits ?? 1) > 1 ? `×${it.hits}` : ''}`));
+    else {
+      // 防御（硬化など）は、守りの量を数字で見せる
+      const blk = it.parts?.find((p) => p.kind === 'block');
+      if (blk?.amount !== undefined) v.intent.append(h('span.intent-num.is-block', {}, String(blk.amount)));
+    }
     // 行動名と、何をしてくるかを文字で並べる（アイコンだけだと分かりにくいため）
     if (it.parts?.length) {
       const who = (target?: string) => t(target === 'player' ? 'intent.toYou' : target === 'allAllies' ? 'intent.toAllies' : 'intent.toSelf');
@@ -352,6 +361,33 @@ export class BattleScene {
     this.renderStatuses(this.player.statuses, s.statuses);
     ui.hud.showHp(s.hp, s.maxHp);
     ui.stage.setLowHp(pct <= 25 && s.hp > 0);
+    this.updateForecast();
+  }
+
+  /** 敵の次の攻撃の合計から今のブロックを引いた「予想ダメージ」を、HP バーとその下の文字で見せる */
+  private updateForecast(): void {
+    const s = this.vState.get('p');
+    if (!s || !this.player.forecast) return;
+    let incoming = 0;
+    this.enemyViews.forEach((v, i) => {
+      const cl = v.intent.classList;
+      if (!cl.contains('visible') || cl.contains('used') || cl.contains('acting')) return;
+      const e = this.combat.enemies[i];
+      const it = e ? this.combat.intentOf(e) : null;
+      if (it?.damage !== undefined) incoming += it.damage * (it.hits ?? 1);
+    });
+    const loss = Math.min(s.hp, Math.max(0, incoming - s.block));
+    const f = this.player;
+    const danger = loss > 0 && loss >= s.hp;
+    f.forecast.style.display = loss > 0 ? 'block' : 'none';
+    f.forecast.style.left = `${Math.max(0, ((s.hp - loss) / s.maxHp) * 100)}%`;
+    f.forecast.style.width = `${(loss / s.maxHp) * 100}%`;
+    f.hpBar.classList.toggle('danger', danger);
+    f.forecastLabel.classList.toggle('visible', loss > 0);
+    f.forecastLabel.classList.toggle('danger', danger);
+    f.forecastLabel.textContent = danger
+      ? t('forecast.lethal', { n: incoming - s.block })
+      : loss > 0 ? t('forecast.damage', { n: loss, hp: s.hp - loss }) : '';
   }
 
   private renderBlock(el: HTMLElement, block: number): void {
@@ -1137,6 +1173,7 @@ export class BattleScene {
           this.renderIntent(i);
           if (v.intent.classList.contains('visible')) animate(v.intent, [{ opacity: 0, transform: 'translate(-50%, 10px) scale(0.6)' }, { opacity: 1, transform: 'translate(-50%,0) scale(1)' }], { duration: 300, delay: i * 60, fill: 'backwards' });
         });
+        this.updateForecast();
         break;
 
       case 'cost': {
