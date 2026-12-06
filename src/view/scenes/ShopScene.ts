@@ -107,8 +107,8 @@ export function showShop(stock: ShopStock, hd: ShopHandlers): Promise<void> {
       section(t('shop.cards'), cards);
       section(`${t('shop.items')} / ${t('shop.equipment')}`, goods);
 
-      // カード削除サービス（通常の商人のみ）
-      if (!stock.dark) {
+      // カード削除サービス（どの商人にも必ずある。1店で2回まで）
+      {
         const left = hd.removeLeft();
         const used = left <= 0;
         const price = hd.removePrice();

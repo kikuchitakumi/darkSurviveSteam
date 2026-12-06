@@ -37,6 +37,7 @@ export const SE = {
   se_card_exhaust: { file: 'audio/se/se_card_exhaust.wav', volume: 0.5, usage: 'カードを廃棄' },
   se_shuffle: { file: 'audio/se/se_shuffle.wav', volume: 0.5, usage: '捨て札をシャッフル' },
   se_slash: { file: 'audio/se/se_slash.wav', volume: 0.6, usage: '攻撃（斬撃）' },
+  se_magic: { file: 'audio/se/se_magic.wav', volume: 0.7, usage: '魔力の攻撃' },
   se_hit: { file: 'audio/se/se_hit.wav', volume: 0.7, usage: '攻撃が命中' },
   se_crit: { file: 'audio/se/se_crit.wav', volume: 0.8, usage: 'クリティカル' },
   se_block: { file: 'audio/se/se_block.wav', volume: 0.6, usage: 'ブロック獲得・防御' },

@@ -47,7 +47,7 @@ export class Particles {
    * 1点から飛び散るパーティクル
    * @param kind hit=火花 / blood=血 / heal=回復の光 / block=青い破片 / death=黒い霧 / gold=金貨のきらめき
    */
-  burst(x: number, y: number, kind: 'hit' | 'blood' | 'heal' | 'block' | 'death' | 'gold' | 'buff' | 'debuff', power = 1): void {
+  burst(x: number, y: number, kind: 'hit' | 'blood' | 'heal' | 'block' | 'death' | 'gold' | 'buff' | 'debuff' | 'magic', power = 1): void {
     if (LITE_MODE) return;
     const n = Math.round((kind === 'death' ? 60 : 26) * power * Math.max(0.35, this.density));
     for (let i = 0; i < n; i++) {
@@ -67,6 +67,7 @@ export class Particles {
         case 'death': color = ['#1a0a0a', '#3a0b0b', '#000000', '#5a1010'][i % 4]; gravity = -0.04; sp *= 0.5; glow = false; shape = 'dot'; size = 4 + Math.random() * 10; life = 50 + Math.random() * 40; break;
         case 'gold': color = ['#ffe28a', '#ffc94a'][i % 2]; gravity = 0.15; break;
         case 'buff': color = ['#ffb347', '#ffd98a'][i % 2]; gravity = -0.08; sp *= 0.5; vy0 = -2; shape = 'dot'; break;
+        case 'magic': color = ['#b48cff', '#7ac8ff', '#ffffff'][i % 3]; gravity = -0.03; sp *= 0.7; shape = 'spark'; size = 2 + Math.random() * 4; break;
         case 'debuff': color = ['#a070ff', '#6b3fd1'][i % 2]; gravity = 0.05; sp *= 0.5; shape = 'dot'; break;
       }
       this.list.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp + vy0, life, max: life, size, color, gravity, drag: 0.94, glow, ambient: false, shape });

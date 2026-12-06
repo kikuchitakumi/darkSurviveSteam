@@ -61,8 +61,8 @@ export type CombatEvent =
   | { t: 'cardToPile'; uid: string; pile: 'discard' | 'exhaust' }
   | { t: 'itemUsed'; itemId: string; target: number | null }
   | { t: 'ap'; value: number; max: number }
-  | { t: 'attack'; source: Ref; target: Ref }
-  | { t: 'damage'; target: Ref; amount: number; blocked: number; hpAfter: number; blockAfter: number; crit: boolean; evaded: boolean; kind: DamageKind }
+  | { t: 'attack'; source: Ref; target: Ref; magic?: boolean }
+  | { t: 'damage'; target: Ref; amount: number; blocked: number; hpAfter: number; blockAfter: number; crit: boolean; evaded: boolean; kind: DamageKind; magic?: boolean }
   | { t: 'block'; target: Ref; amount: number; blockAfter: number }
   | { t: 'heal'; target: Ref; amount: number; hpAfter: number }
   | { t: 'status'; target: Ref; status: StatusId; delta: number; total: number }
@@ -517,8 +517,10 @@ export class Combat {
               dmg *= BALANCE.CRIT_MULTIPLIER;
               this.gs.data.stats.crits++;
             }
-            this.emit({ t: 'attack', source: { side: 'player' }, target: { side: 'enemy', index: ti } });
-            this.dealDamage({ side: 'enemy', index: ti }, dmg, crit, fromItem ? 'item' : 'attack', { side: 'player' });
+            // 魔力を参照するダメージは、演出と効果音を魔法のものにする
+            const magic = !fromItem && eff.scale === 'mag';
+            this.emit({ t: 'attack', source: { side: 'player' }, target: { side: 'enemy', index: ti }, magic });
+            this.dealDamage({ side: 'enemy', index: ti }, dmg, crit, fromItem ? 'item' : 'attack', { side: 'player' }, magic);
           }
           if (this.aliveEnemies.length === 0) break;
         }
@@ -609,7 +611,7 @@ export class Combat {
    * ダメージを与える。ブロックで先に受け止め、残りが HP から引かれる。
    * kind = 'poison' の場合はブロックを無視する。
    */
-  private dealDamage(target: Ref, amount: number, crit: boolean, kind: DamageKind, source?: Ref): void {
+  private dealDamage(target: Ref, amount: number, crit: boolean, kind: DamageKind, source?: Ref, magic = false): void {
     if (target.side === 'enemy' && this.enemies[target.index].dead) return;
     // プレイヤーへの攻撃は運で回避できる（最大50%）
     if (target.side === 'player' && kind === 'attack' && this.rng.chance(this.gs.evadeRate)) {
@@ -627,7 +629,7 @@ export class Combat {
     }
     const before = this.getHp(target);
     this.setHp(target, before - rest);
-    this.emit({ t: 'damage', target, amount: rest, blocked, hpAfter: this.getHp(target), blockAfter: this.getBlock(target), crit, evaded: false, kind });
+    this.emit({ t: 'damage', target, amount: rest, blocked, hpAfter: this.getHp(target), blockAfter: this.getBlock(target), crit, evaded: false, kind, magic });
     if (target.side === 'player') {
       const lost = before - this.getHp(target);
       this.hpLostBattle += lost;

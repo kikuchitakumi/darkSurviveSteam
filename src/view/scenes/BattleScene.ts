@@ -986,8 +986,15 @@ export class BattleScene {
       case 'attack': {
         if (ev.source.side === 'player') {
           const p = this.posOf(ev.target);
-          Audio.play('se_slash');
-          fx.slash(p.x, p.y);
+          if (ev.magic) {
+            // 魔法：斬撃ではなく、紫の光の輪と火花
+            Audio.play('se_magic');
+            fx.ring(p.x, p.y, 'rgba(170,120,255,0.9)', 240);
+            ui.particles.burst(p.x, p.y, 'magic', 1.3);
+          } else {
+            Audio.play('se_slash');
+            fx.slash(p.x, p.y);
+          }
           await wait(70);
         } else {
           const v = this.enemyViews.get(ev.source.index);
@@ -1039,11 +1046,12 @@ export class BattleScene {
           if (ev.target.side === 'enemy') {
             const v = this.enemyViews.get(ev.target.index);
             if (v) {
-              animate(v.sprite, [{ filter: 'brightness(4) saturate(0)', transform: 'translateX(18px)' }, { filter: 'brightness(1.6) sepia(1) hue-rotate(-40deg) saturate(4)', transform: 'translateX(-12px)', offset: 0.3 }, { filter: 'none', transform: 'none' }], { duration: ev.crit ? 420 : 260 });
+              const flash = ev.magic ? 'brightness(1.8) sepia(1) hue-rotate(200deg) saturate(5)' : 'brightness(1.6) sepia(1) hue-rotate(-40deg) saturate(4)';
+              animate(v.sprite, [{ filter: 'brightness(4) saturate(0)', transform: 'translateX(18px)' }, { filter: flash, transform: 'translateX(-12px)', offset: 0.3 }, { filter: 'none', transform: 'none' }], { duration: ev.crit ? 420 : 260 });
             }
-            Audio.play(ev.crit ? 'se_crit' : 'se_hit');
-            ui.particles.burst(p.x, p.y, 'hit', ev.crit ? 1.8 : 1);
-            ui.particles.burst(p.x, p.y, 'blood', ev.crit ? 1.3 : 0.6);
+            Audio.play(ev.crit ? 'se_crit' : ev.magic ? 'se_magic' : 'se_hit');
+            ui.particles.burst(p.x, p.y, ev.magic ? 'magic' : 'hit', ev.crit ? 1.8 : 1);
+            if (!ev.magic) ui.particles.burst(p.x, p.y, 'blood', ev.crit ? 1.3 : 0.6);
             fx.popNumber(p.x + (Math.random() - 0.5) * 60, p.y - 30, String(ev.amount), ev.crit ? 'crit' : 'damage');
             if (ev.crit) {
               fx.floatText(p.x, p.y - 140, t('battle.critical'), 'float-crit');
