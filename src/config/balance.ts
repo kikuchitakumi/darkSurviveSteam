@@ -153,7 +153,7 @@ export const BALANCE = {
   /** 闇商人が出現する確率 */
   DARK_MERCHANT_CHANCE: 0.2,
   /** 階が上がるほど値段も上がる：価格 × (1 + 階 × SHOP_PRICE_PER_FLOOR) */
-  SHOP_PRICE_PER_FLOOR: 0.01,
+  SHOP_PRICE_PER_FLOOR: 0.035,
   /** カード削除サービス：価格は固定（増分 0）、1つのショップで使える回数 */
   CARD_REMOVE_BASE: 100,
   CARD_REMOVE_STEP: 0,
@@ -172,9 +172,9 @@ export const BALANCE = {
     /** ろうそくの最大の長さ（スキルで増える） */
     MAX: 100,
     /** 戦闘中：プレイヤーのターンが回るたびに減る量 */
-    BATTLE_TURN_COST: 1.5,
+    BATTLE_TURN_COST: 3,
     /** 扉の選択画面：1秒あたりに減る量 */
-    ROUTE_PER_SEC: 0.3,
+    ROUTE_PER_SEC: 0.6,
     /** この割合を下回ると、敵の行動が確率で影に隠れる */
     ENEMY_SHADOW_BELOW: 0.5,
     ENEMY_SHADOW_CHANCE: 0.5,

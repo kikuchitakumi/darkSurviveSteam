@@ -22,21 +22,21 @@ export interface StoryBeat {
 }
 
 export const STORY_BEATS: StoryBeat[] = [
-  // ボスを倒した次の階（11F, 21F, …, 91F）に、塔の加護の祠
-  ...[11, 21, 31, 41, 51, 61, 71, 81, 91].map((floor): StoryBeat => ({ floor, id: `boon_${floor}`, kind: 'boon' })),
-
   // ---- 太陽SIDE ----
-  { floor: 10, id: 'story_monolith_first', kind: 'event', eventId: 'story_monolith_first', skippable: true },
-  { floor: 20, id: 'story_flora_meet', kind: 'event', eventId: 'story_flora_meet' },
-  { floor: 30, id: 'story_flora_taken', kind: 'event', eventId: 'story_flora_taken' },
-  { floor: 40, id: 'story_reaper', kind: 'event', eventId: 'story_reaper' },
+  { floor: 11, id: 'story_monolith_first', kind: 'event', eventId: 'story_monolith_first', skippable: true },
+  { floor: 21, id: 'story_flora_meet', kind: 'event', eventId: 'story_flora_meet' },
+  { floor: 31, id: 'story_flora_taken', kind: 'event', eventId: 'story_flora_taken' },
+  { floor: 41, id: 'story_reaper', kind: 'event', eventId: 'story_reaper' },
 
   // ---- 月SIDE ----
-  { floor: 50, id: 'story_flora_return', kind: 'event', eventId: 'story_flora_return', notFlag: 'redo50' },
-  { floor: 50, id: 'story_flora_again', kind: 'event', eventId: 'story_flora_again', requireFlag: 'redo50' },
-  { floor: 60, id: 'story_goddess', kind: 'event', eventId: 'story_goddess' },
-  { floor: 70, id: 'story_shock', kind: 'event', eventId: 'story_shock' },
-  { floor: 80, id: 'story_monolith_again', kind: 'event', eventId: 'story_monolith_again' },
-  { floor: 90, id: 'story_echoes', kind: 'event', eventId: 'story_echoes' },
+  { floor: 51, id: 'story_flora_return', kind: 'event', eventId: 'story_flora_return', notFlag: 'redo50' },
+  { floor: 51, id: 'story_flora_again', kind: 'event', eventId: 'story_flora_again', requireFlag: 'redo50' },
+  { floor: 61, id: 'story_goddess', kind: 'event', eventId: 'story_goddess' },
+  { floor: 71, id: 'story_shock', kind: 'event', eventId: 'story_shock' },
+  { floor: 81, id: 'story_monolith_again', kind: 'event', eventId: 'story_monolith_again' },
+  { floor: 91, id: 'story_echoes', kind: 'event', eventId: 'story_echoes' },
   { floor: 100, id: 'story_flora_final', kind: 'event', eventId: 'story_flora_final' },
+
+  // ボスを倒した次の階（11F, 21F, …, 91F）に、塔の加護の祠
+  ...[11, 21, 31, 41, 51, 61, 71, 81, 91].map((floor): StoryBeat => ({ floor, id: `boon_${floor}`, kind: 'boon' })),
 ];

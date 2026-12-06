@@ -157,7 +157,7 @@ export const STORY_EVENTS: EventDef[] = [
         success: {
           text: '光の種は、あなたの胸の中に溶けていった。',
           more: ['〈スキルツリー〉が解放された。これからは、死んでも、積み上げた力が受け継がれる。', '〈フローラ〉が連れ去られた。'],
-          outcomes: [{ kind: 'unlockSkillTree' }, { kind: 'flag', key: 'flora_ally', value: 0 }, { kind: 'flag', key: 'flora_taken' }, { kind: 'exp', amount: 80 }],
+          outcomes: [{ kind: 'unlockSkillTree' }, { kind: 'flag', key: 'flora_ally', value: 0 }, { kind: 'flag', key: 'flora_taken' }, { kind: 'removeBoon', boonId: 'boon_flora' }, { kind: 'exp', amount: 80 }],
         },
       },
     ],
@@ -168,7 +168,7 @@ export const STORY_EVENTS: EventDef[] = [
   // =========================================================
   {
     id: 'story_reaper',
-    title: '死神',
+    title: '霧の中',
     bgm: 'bgm_reaper',
     text: [
       '四十階。温度が、急に下がった。',
@@ -304,7 +304,7 @@ export const STORY_EVENTS: EventDef[] = [
           name: '女神',
           text: '分かりました。時を、巻き戻しましょう。',
           more: ['光が、あなたを包んだ。足元の床が消え、月の庭へと落ちていく――。'],
-          outcomes: [{ kind: 'flag', key: 'redo50' }, { kind: 'gotoFloor', floor: 49 }],
+          outcomes: [{ kind: 'flag', key: 'redo50' }, { kind: 'gotoFloor', floor: 50 }],
         },
       },
       {

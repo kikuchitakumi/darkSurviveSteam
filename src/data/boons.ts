@@ -25,11 +25,11 @@ export const BOONS: BoonDef[] = [
   { id: 'boon_arcane', name: '魔導の加護', description: '戦闘開始時、魔力強化 +2。', status: { status: 'spellPower', amount: 2 } },
   { id: 'boon_regen', name: '再生の加護', description: '戦闘開始時、再生 +3。', status: { status: 'regen', amount: 3 } },
   { id: 'boon_thorns', name: '茨の加護', description: '戦闘開始時、棘 +3。', status: { status: 'thorns', amount: 3 } },
-  { id: 'boon_fortify', name: '不屈の加護', description: '戦闘開始時、不屈 +2。', status: { status: 'fortify', amount: 2 } },
+  { id: 'boon_fortify', name: '不屈の加護', description: '戦闘開始時、不屈 +1。', status: { status: 'fortify', amount: 1 } },
   { id: 'boon_vitality', name: '生命の加護', description: '体力 +4。', stats: { hp: 4 } },
   { id: 'boon_fortune', name: '幸運の加護', description: '運 +4。', stats: { luk: 4 } },
   { id: 'boon_guard', name: '守護の加護', description: '防御力 +3。', stats: { def: 3 } },
-  { id: 'boon_flora', name: 'フローラの加護', description: '80階の代償を拒む。体力 +2、運 +2。', stats: { hp: 2, luk: 2 }, special: true },
+    { id: 'boon_flora', name: 'フローラの加護', description: '戦闘開始時、再生 +2（毎ターン HP が少し回復する）。', status: { status: 'regen', amount: 2 }, special: true },
 ];
 
 export const getBoon = (id: string): BoonDef => {

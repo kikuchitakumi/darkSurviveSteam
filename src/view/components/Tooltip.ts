@@ -8,6 +8,7 @@ import { h } from '../dom';
 
 let tipEl: HTMLElement | null = null;
 let stageEl: HTMLElement | null = null;
+let tipTarget: Element | null = null;
 let getScale: () => number = () => 1;
 
 export function initTooltip(stage: HTMLElement, scaleFn: () => number): void {
@@ -15,12 +16,18 @@ export function initTooltip(stage: HTMLElement, scaleFn: () => number): void {
   getScale = scaleFn;
   tipEl = h('div.tooltip');
   stage.append(tipEl);
+  // 説明を出している要素が消えた／マウスが離れたのに残ってしまう時は、自動で消す
+  window.setInterval(() => {
+    if (!tipTarget || !tipEl?.classList.contains('visible')) return;
+    if (!tipTarget.isConnected || (window.matchMedia('(hover: hover)').matches && !tipTarget.matches(':hover'))) hideTip();
+  }, 150);
 }
 
 export type TipContent = string | { title: string; body?: string; footer?: string };
 
 export function showTip(target: Element, content: TipContent): void {
   if (!tipEl || !stageEl) return;
+  tipTarget = target;
   tipEl.innerHTML = '';
   if (typeof content === 'string') tipEl.append(h('div.tip-body', {}, content));
   else {

@@ -7,6 +7,7 @@
 // 結果が「戦闘」の場合はそのまま戦闘・報酬に進む。
 // =============================================================
 import { Audio } from '@/core/AudioManager';
+import { button } from '@/view/dom';
 import { towerBgm } from '@/data/audio';
 import { Storage } from '@/core/Storage';
 import { getCard } from '@/data/cards';
@@ -67,7 +68,20 @@ export async function runEvent(ctx: GameController, forced?: EventDef): Promise<
 
   // 会話専用のBGM（任意）
   if (ev.bgm) void Audio.playBgm(ev.bgm as any);
+  // 物語イベントには「スキップ」ボタンを出す（押すと、会話を飛ばして選択肢へ進む）
+  let skipping = false;
+  let skipBtn: HTMLElement | null = null;
+  if (forced) {
+    skipBtn = button(t('story.skipButton'), () => {
+      skipping = true;
+      skipBtn?.remove();
+      // いま表示中のページを、すぐ送る
+      for (let k = 0; k < 2; k++) document.querySelector<HTMLElement>('.msg-box')?.click();
+    }, { cls: 'story-skip', se: 'se_click' });
+    ui.stage.scene.append(skipBtn);
+  }
   for (const [i, page] of ev.text.entries()) {
+    if (skipping) break;
     const fx = ev.pageFx?.[i];
     if (fx) void pageFx(fx);
     await ui.msg.say(td('event', ev.id, `text${i}`, page), { name: ev.names?.[i] ?? undefined });
@@ -106,8 +120,12 @@ export async function runEvent(ctx: GameController, forced?: EventDef): Promise<
     key: (c) => t('reward.key', { name: keyName(c) }),
     stat: (s, n) => `${t(`stat.${s}` as any)} ${n >= 0 ? '+' : ''}${n}`,
   });
-  await ui.msg.say(td('event', ev.id, `result${idx}${success ? '' : 'f'}`, result.text), { name: result.name });
-  for (const page of result.more ?? []) await ui.msg.say(page, { name: result.name });
+  if (!skipping) await ui.msg.say(td('event', ev.id, `result${idx}${success ? '' : 'f'}`, result.text), { name: result.name });
+  for (const page of result.more ?? []) {
+    if (skipping) break;
+    await ui.msg.say(page, { name: result.name });
+  }
+  skipBtn?.remove();
   ui.msg.hide();
   // HP が増減した時は、どれだけ変わったかを大きく見せる
   await showHpChange(hpBefore, gs.data.hp, gs.maxHp);

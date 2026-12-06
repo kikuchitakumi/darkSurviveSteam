@@ -58,11 +58,13 @@ export function applyOutcomes(gs: GameState, outcomes: EventOutcome[], rng: Rand
   key: (c: KeyColor) => string; stat: (s: string, n: number) => string;
 }): AppliedOutcome {
   const res: AppliedOutcome = { notes: [], pending: [] };
+  // イベントの振れ幅は、10階ごとに大きくなる（報酬もリスクも）
+  const vol = eventVolatility(gs.data.floor);
   for (const o of outcomes) {
     switch (o.kind) {
-      case 'gold': gs.addGold(o.amount); res.notes.push({ text: labels.gold(o.amount), good: o.amount >= 0 }); break;
-      case 'heal': { const v = gs.heal(o.amount); res.notes.push({ text: labels.heal(v), good: true }); break; }
-      case 'damage': { const v = gs.damage(o.amount); res.notes.push({ text: labels.damage(v), good: false }); break; }
+      case 'gold': { const n = Math.round(o.amount * vol.gold); gs.addGold(n); res.notes.push({ text: labels.gold(n), good: n >= 0 }); break; }
+      case 'heal': { const v = gs.heal(Math.round(o.amount * vol.heal)); res.notes.push({ text: labels.heal(v), good: true }); break; }
+      case 'damage': { const v = gs.damage(Math.round(o.amount * vol.damage)); res.notes.push({ text: labels.damage(v), good: false }); break; }
       case 'exp': {
         const lv = gs.addExp(o.amount);
         res.notes.push({ text: labels.exp(o.amount), good: true });
@@ -127,6 +129,15 @@ export function applyOutcomes(gs: GameState, outcomes: EventOutcome[], rng: Rand
     }
   }
   return res;
+}
+
+/**
+ * イベントの数値の倍率（階が上がるほど、ゴールドの増減・回復・ダメージが大きくなる）。
+ * 10階ごとに、ゴールド +60%、回復 +30%、ダメージ +80%。
+ */
+export function eventVolatility(floor: number): { gold: number; heal: number; damage: number } {
+  const t = Math.floor(Math.max(0, floor - 1) / 10);
+  return { gold: 1 + 0.6 * t, heal: 1 + 0.3 * t, damage: 1 + 0.8 * t };
 }
 
 /** 運判定の成功率（0～1） */

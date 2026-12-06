@@ -283,3 +283,7 @@
 .enemy.echo .enemy-name { color: #9fd0ff; text-shadow: 0 0 8px rgba(120, 180, 255, 0.8); }
 @keyframes echoFlicker { 0%, 100% { opacity: 0.88; } 45% { opacity: 0.6; } 50% { opacity: 0.95; } 55% { opacity: 0.65; } }
 .banner-echo { color: #b9dcff; text-shadow: 0 0 24px rgba(120, 180, 255, 0.9); }
+
+.intent[data-tall] .intent-badges { left: 100%; bottom: auto; top: 50%; transform: translateY(-50%); margin: 0 0 0 10px; }
+
+.is-talking .hand, .is-talking .card-gl-canvas { visibility: hidden; }

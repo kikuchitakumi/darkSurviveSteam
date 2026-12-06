@@ -111,7 +111,10 @@
 .msg-name {
   position: absolute;
   top: -66px;
-  left: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 160px;
+  text-align: center;
   padding: 0 26px;
   border: 14px solid transparent;
   border-image: var(--btn-primary-img) 32 fill / 14px stretch;
@@ -285,3 +288,5 @@
 .swap-item.pickable:hover { background: rgba(255, 200, 80, 0.16); border-color: var(--c-gold-bright); }
 .swap-name { font-size: 24px; font-weight: 800; }
 .swap-desc { font-size: 18px; color: var(--c-text-dim); line-height: 1.4; }
+
+.story-skip { position: absolute; right: 24px; top: 84px; z-index: 450; opacity: 0.85; }

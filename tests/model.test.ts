@@ -512,10 +512,10 @@ describe('塔の加護・物語', () => {
 
   it('物語イベントは、決めた階に1回だけ起きる記録が残せる', () => {
     const { gs } = setup(fill('block'));
-    expect(STORY_BEATS.some((b) => b.floor === 10 && b.eventId === 'story_monolith_first')).toBe(true);
-    expect(STORY_BEATS.some((b) => b.floor === 20 && b.eventId === 'story_flora_meet')).toBe(true);
-    expect(STORY_BEATS.some((b) => b.floor === 40 && b.eventId === 'story_reaper')).toBe(true);
-    expect(STORY_BEATS.some((b) => b.floor === 50 && b.eventId === 'story_flora_return')).toBe(true);
+    expect(STORY_BEATS.some((b) => b.floor === 11 && b.eventId === 'story_monolith_first')).toBe(true);
+    expect(STORY_BEATS.some((b) => b.floor === 21 && b.eventId === 'story_flora_meet')).toBe(true);
+    expect(STORY_BEATS.some((b) => b.floor === 41 && b.eventId === 'story_reaper')).toBe(true);
+    expect(STORY_BEATS.some((b) => b.floor === 51 && b.eventId === 'story_flora_return')).toBe(true);
     for (const b of STORY_BEATS) if (b.kind === 'event') expect(getEvent(b.eventId!).id).toBe(b.eventId);
     gs.markStoryDone('story_flora_meet');
     gs.markStoryDone('story_flora_meet');
@@ -777,7 +777,7 @@ describe('80階の代償', () => {
 
 describe('90階の残響（かつてのボス）', () => {
   it('90階の物語があり、90階以降の道中の敵は残響として弱めに出る', () => {
-    expect(STORY_BEATS.some((b) => b.floor === 90 && b.eventId === 'story_echoes')).toBe(true);
+    expect(STORY_BEATS.some((b) => b.floor === 91 && b.eventId === 'story_echoes')).toBe(true);
     expect(getEvent('story_echoes').pageFx).toBeDefined();
     const gs = newGame(baseStats, ['issen']);
     const ids = generateEncounter(93, 'normal', new Random(8));

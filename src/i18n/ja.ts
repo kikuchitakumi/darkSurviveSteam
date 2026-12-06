@@ -201,6 +201,7 @@ export const ja = {
   'boon.section': '塔の加護',
   'boon.title': '塔の加護の祠',
   'story.askSkip': '塔の主との出会い。（この会話は、最初の1回だけです）',
+  'story.skipButton': 'スキップ',
   'story.watch': '会話を見る',
   'story.skip': 'スキップする',
   'story.reaperPick': '死神に差し出すカードを選べ（あと {n} 枚）',

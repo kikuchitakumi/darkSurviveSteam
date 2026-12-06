@@ -232,11 +232,13 @@ export class GameController {
 
       // ---- 10階ごとの展開（物語イベント・塔の加護）。道を選ぶ前に、ラン中1回だけ ----
       if (!gs.data.chosenRoute && !gs.data.currentRoutes) {
-        const beat = STORY_BEATS.find((b) => b.floor === floor
-          && !(gs.data.storyDone ?? []).includes(b.id)
-          && (!b.requireFlag || gs.getFlag(b.requireFlag))
-          && (!b.notFlag || !gs.getFlag(b.notFlag)));
-        if (beat) {
+        // その階の展開を、順に（物語 → 加護の祠）。済んだものは飛ばす
+        for (let guard = 0; guard < 6; guard++) {
+          const beat = STORY_BEATS.find((b) => b.floor === floor
+            && !(gs.data.storyDone ?? []).includes(b.id)
+            && (!b.requireFlag || gs.getFlag(b.requireFlag))
+            && (!b.notFlag || !gs.getFlag(b.notFlag)));
+          if (!beat) break;
           gs.markStoryDone(beat.id);
           this.save();
           let r: 'ok' | 'lost' = 'ok';

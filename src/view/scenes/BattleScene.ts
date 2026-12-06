@@ -234,7 +234,8 @@ export class BattleScene {
   private createEnemyView(e: EnemyInstance, animateIn: boolean): void {
     this.enemyViews.get(e.index)?.el.remove();
     this.vState.set(`e${e.index}`, { hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses } });
-    const height = ENEMY_BASE_HEIGHT * (e.def.scale ?? 1);
+    // 背の高いボスは、頭の上の行動アイコンが上の HUD に隠れないよう、少し小さくして収める
+    const height = Math.min(ENEMY_BASE_HEIGHT * (e.def.scale ?? 1), ENEMY_FOOT_Y - 195);
     const sprite = h('div.enemy-sprite', {}, [img(e.def.image)]);
     sprite.style.height = `${height}px`;
     sprite.style.animationDelay = `${-Math.random() * 3}s`;
@@ -244,18 +245,8 @@ export class BattleScene {
     const block = h('div.block-badge.small', {}, [img(IMAGES.icon.block), h('span')]);
     const statuses = h('div.status-row.small');
     const intent = h('div.intent');
-    // 背の高い敵（ボスなど）は、行動の表示が上の HUD に隠れるので、体の上のほうに重ねて出す
-    const spriteTop = ENEMY_FOOT_Y - height;
-    // 行動のアイコンの上端は、上の HUD とバッジ（約45px）に隠れないよう、この位置より下にする
-    const MIN_INTENT_TOP = 150;
-    const INTENT_NEED = 90; // 通常はアイコン（76px）＋すき間が、体の上端の上に出る
-    if (spriteTop - INTENT_NEED < MIN_INTENT_TOP) {
-      intent.style.bottom = 'auto';
-      intent.style.marginBottom = '0';
-      intent.style.top = `${MIN_INTENT_TOP - spriteTop}px`;
-      // 体に重ならないよう、頭の横（右側）に出す
-      intent.style.left = `calc(50% + ${Math.round(height * 0.62)}px)`;
-    }
+    // 頭が高い位置にある敵は、状態異常のバッジをアイコンの横に出す（上の HUD に重ならないように）
+    if (ENEMY_FOOT_Y - height < 240) intent.dataset.tall = '1';
     const el = h(`div.enemy.enemy-${e.def.kind}${this.combat.isEcho(e) ? '.echo' : ''}`, { dataset: { index: String(e.index) } }, [
       h('div.enemy-shadow'),
       intent,
@@ -1263,8 +1254,11 @@ ${t('status.turnsLeft', { n: turns })}` : '') }));
         break;
       }
       case 'dialogue': {
+        // 会話中は、手札が文字の前に出てしまわないよう、手札を隠す
+        this.root.classList.add('is-talking');
         for (const l of ev.lines) await ui.msg.say(l.text, { name: l.name });
         ui.msg.hide();
+        this.root.classList.remove('is-talking');
         break;
       }
       case 'viceAct': {

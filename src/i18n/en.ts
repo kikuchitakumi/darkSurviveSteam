@@ -166,6 +166,7 @@ export const en: Partial<Record<I18nKey, string>> & Record<string, string> = {
   'boon.section': 'Boons of the Tower',
   'boon.title': 'Shrine of the Tower',
   'story.askSkip': 'A meeting with the master of the tower. (This scene plays only once.)',
+  'story.skipButton': 'Skip',
   'story.watch': 'Watch',
   'story.skip': 'Skip',
   'story.reaperPick': 'Choose a card to give the Reaper ({n} left)',

@@ -10,6 +10,57 @@ const NOTHING = [{ kind: 'nothing' as const }];
 const leave = (label = '立ち去る', text = 'あなたは関わらないことにした。') => ({ label, success: { text, outcomes: NOTHING } });
 
 export const MORE_EVENTS: EventDef[] = [
+  // ---- 振れ幅の大きいイベント（階が上がるほど、ゴールドもダメージも大きくなる） ----
+  {
+    id: 'blood_furnace',
+    title: '血の炉',
+    text: ['煮えたぎる炉が、部屋の中央で唸っている。', '縁に刻まれた文字：「身を焼く者に、黄金を」'],
+    background: BG,
+    weight: 5,
+    minFloor: 15,
+    enabled: true,
+    choices: [
+      { label: '炉に腕を突っ込む', success: { text: '激痛と引き換えに、溶けた黄金が掌に溜まった。', outcomes: [{ kind: 'damage', amount: 30 }, { kind: 'gold', amount: 150 }] } },
+      leave(),
+    ],
+  },
+  {
+    id: 'devil_dice',
+    title: '悪魔の賽',
+    text: ['黒い賽が二つ、石の机の上で転がっている。', '「振れ。出目が良ければ、望みのものを。悪ければ、命を」'],
+    background: BG,
+    weight: 5,
+    minFloor: 20,
+    enabled: true,
+    choices: [
+      {
+        label: '賽を振る（運判定）',
+        luckCheck: { base: 0.4, perLuck: 0.008, max: 0.8 },
+        success: { text: '賽が揃った。机の下から、金貨の山が現れた。', outcomes: [{ kind: 'gold', amount: 250 }, { kind: 'exp', amount: 60 }] },
+        failure: { text: '賽が割れ、黒い炎があなたの体を貫いた。', outcomes: [{ kind: 'damage', amount: 50 }] },
+      },
+      leave(),
+    ],
+  },
+  {
+    id: 'collapsing_bridge',
+    title: '崩れる回廊',
+    text: ['床が音を立てて崩れ始めた。', '向こう岸には、倒れた探索者の荷物が見える。'],
+    background: BG,
+    weight: 5,
+    minFloor: 25,
+    enabled: true,
+    choices: [
+      {
+        label: '荷物まで走り抜ける（運判定）',
+        luckCheck: { base: 0.45, perLuck: 0.008, max: 0.85 },
+        success: { text: '崩れる床を駆け抜け、荷物をつかんだ。中には、大金が入っていた。', outcomes: [{ kind: 'gold', amount: 200 }, { kind: 'item', itemId: 'potion' }] },
+        failure: { text: '足元が抜け、下の階まで叩きつけられた。', outcomes: [{ kind: 'damage', amount: 70 }] },
+      },
+      leave('引き返す'),
+    ],
+  },
+
   {
     id: 'ghost_child',
     title: '迷子の影',
