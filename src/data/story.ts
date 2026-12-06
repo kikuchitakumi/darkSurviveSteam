@@ -37,4 +37,5 @@ export const STORY_BEATS: StoryBeat[] = [
   { floor: 60, id: 'story_goddess', kind: 'event', eventId: 'story_goddess' },
   { floor: 70, id: 'story_shock', kind: 'event', eventId: 'story_shock' },
   { floor: 80, id: 'story_monolith_again', kind: 'event', eventId: 'story_monolith_again' },
+  { floor: 100, id: 'story_flora_final', kind: 'event', eventId: 'story_flora_final' },
 ];

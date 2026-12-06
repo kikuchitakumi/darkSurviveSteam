@@ -292,7 +292,11 @@ export class GameController {
         const kind = route === 'battle' ? 'normal' : route;
         const r = await runBattle(this, kind);
         if (r === 'lost') return 'lost';
-        if (route === 'boss' && gs.data.floor >= BALANCE.MAX_FLOOR) return 'clear';
+        if (route === 'boss' && gs.data.floor >= BALANCE.MAX_FLOOR) {
+          // フローラを倒したあとの、エンディングの会話
+          await runEvent(this, getEvent('story_ending'));
+          return 'clear';
+        }
         await runRewards(this, kind);
         return 'ok';
       }
