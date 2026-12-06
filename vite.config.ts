@@ -7,7 +7,7 @@
 // =============================================================
 import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
-import { readdirSync, realpathSync, statSync } from 'node:fs';
+import { readdirSync, realpathSync, statSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 
 // Windows でカレントディレクトリが小文字ドライブ（c:\）だと、同じモジュールが
@@ -48,10 +48,33 @@ function sourceUpdatedAt(): string {
   }
 }
 
+/** ビルドごとに変わる印。公開ページが「新しい版が出たか」を見分けるのに使う */
+const BUILD_ID = (() => {
+  let sha = 'nogit';
+  try {
+    sha = execSync('git rev-parse --short HEAD', { encoding: 'utf8' }).trim();
+  } catch {
+    /* noop */
+  }
+  return `${sha}-${Date.now().toString(36)}`;
+})();
+
+/** ビルド後に dist/version.json を書き出す */
+const versionJson = {
+  name: 'version-json',
+  apply: 'build' as const,
+  closeBundle() {
+    if (!existsSync('dist')) mkdirSync('dist', { recursive: true });
+    writeFileSync('dist/version.json', JSON.stringify({ id: BUILD_ID }));
+  },
+};
+
 export default defineConfig({
   base: './',
+  plugins: [versionJson],
   define: {
     __SOURCE_UPDATED__: JSON.stringify(sourceUpdatedAt()),
+    __BUILD_ID__: JSON.stringify(BUILD_ID),
   },
   resolve: {
     alias: [{ find: /^@\//, replacement: '/src/' }],

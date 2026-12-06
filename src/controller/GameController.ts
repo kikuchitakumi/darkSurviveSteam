@@ -41,6 +41,7 @@ import { confirmDialog, openModal } from '@/view/components/Modal';
 import { setDeckNumbersProvider, showDeck } from '@/view/panels/DeckViewer';
 import { Combat } from '@/model/Combat';
 import { openStatusPanel } from '@/view/panels/StatusPanel';
+import { UpdateWatcher } from '@/services/updateWatcher';
 import { openOptions } from '@/view/panels/OptionsPanel';
 import { askEquipSwap } from '@/view/panels/EquipDialog';
 import { equipName, itemDesc, itemName } from '@/view/text';
@@ -74,6 +75,10 @@ export class GameController {
     // 開発メニュー・Firebase で登録したカード・敵・イベントを読み込む（失敗しても同梱データで続行）
     // 3D 描画（three.js）は別に読み込む（軽量モードでは読み込まない）
     await Promise.all([Content.loadAll(), loadThree()]);
+    // 登録されたデータの変更を、リロードなしでプレイ中のゲームに反映する
+    void Content.watch();
+    // 新しい版が出たら知らせる（タイトル画面なら自動で読み込み直す）
+    UpdateWatcher.start({ beforeReload: () => this.save() });
     await this.preload();
     await waitFirstClick();
     this.restoreHudHandlers();
@@ -114,7 +119,9 @@ export class GameController {
         three.CardLayer?.prewarm();
       }, 1500);
       const meta = Storage.loadMeta();
+      UpdateWatcher.setOnTitle(true);
       const choice = await showTitle({ hasSave: Storage.hasSave(), bestFloor: meta.bestFloor });
+      UpdateWatcher.setOnTitle(false);
       if (choice.action === 'start') {
         if (Storage.hasSave() && !(await confirmDialog(t('title.confirmNew')))) continue;
         Storage.deleteRun();

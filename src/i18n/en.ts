@@ -123,6 +123,8 @@ export const en: Partial<Record<I18nKey, string>> & Record<string, string> = {
   'reward.exp': 'EXP +{n}',
   'reward.chooseCard': 'Choose a card to add to your deck',
   'reward.skipCard': 'Skip card',
+  'update.available': 'A new version is available',
+  'update.now': 'Update',
   'reward.confirmCard': 'Take this card',
   'reward.back': 'Back',
   'reward.item': 'Item: {name}',

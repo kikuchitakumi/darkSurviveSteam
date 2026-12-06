@@ -234,6 +234,36 @@ export const Content = {
     this.lastLoad.local = CONTENT_KINDS.reduce((s, k) => s + Object.keys(local[k]).length, 0);
   },
 
+  /**
+   * Firebase の変更をリアルタイムで受け取り、リロードなしでゲームに反映する。
+   * 開発メニューで誰かが登録・削除すると、遊んでいる人の画面にもすぐ入る。
+   * （同じ id のローカル保存がある時は、そちらを優先する）
+   */
+  async watch(): Promise<void> {
+    const f = getFirebase();
+    if (!f) return;
+    try {
+      const { db, fs } = await f;
+      for (const kind of CONTENT_KINDS) {
+        fs.onSnapshot(fs.collection(db, kind), (snap) => {
+          for (const ch of snap.docChanges()) {
+            const id = ch.doc.id;
+            if (ch.type === 'removed') {
+              restoreBundled(kind, id);
+            } else {
+              const v = ch.doc.data() as any;
+              applyDoc(kind, { id, def: v.def, deleted: !!v.deleted, updatedAt: v.updatedAt?.toMillis?.() ?? 0, updatedBy: v.updatedBy }, 'remote');
+            }
+            const local = readLocal()[kind][id];
+            if (local) applyDoc(kind, local, 'local');
+          }
+        }, (e) => console.warn('[content] 変更の監視を続けられませんでした', e));
+      }
+    } catch (e) {
+      console.warn('[content] 変更の監視を始められませんでした', e);
+    }
+  },
+
   /** 一覧（ゲームで使われている現在の内容） */
   list(kind: ContentKind): { def: ContentDef; source: ContentSource; bundled: boolean }[] {
     return registryOf(kind).map((def) => ({ def, source: sources[kind].get(def.id) ?? 'bundled', bundled: BUNDLED[kind].has(def.id) }));
