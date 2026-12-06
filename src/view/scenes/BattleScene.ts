@@ -245,8 +245,9 @@ export class BattleScene {
     const intent = h('div.intent');
     // 背の高い敵（ボスなど）は、行動の表示が上の HUD に隠れるので、体の上のほうに重ねて出す
     const spriteTop = ENEMY_FOOT_Y - height;
-    const MIN_INTENT_TOP = 120;
-    const INTENT_NEED = 150;
+    // 行動のアイコンの上端は、上の HUD とバッジ（約45px）に隠れないよう、この位置より下にする
+    const MIN_INTENT_TOP = 150;
+    const INTENT_NEED = 90; // 通常はアイコン（76px）＋すき間が、体の上端の上に出る
     if (spriteTop - INTENT_NEED < MIN_INTENT_TOP) {
       intent.style.bottom = 'auto';
       intent.style.marginBottom = '0';
