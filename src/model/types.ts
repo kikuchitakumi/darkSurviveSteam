@@ -263,6 +263,22 @@ export type EventOutcome =
   | { kind: 'equipment'; equipmentId: string }
   | { kind: 'stat'; stat: StatKey; amount: number }
   | { kind: 'battle'; elite?: boolean }
+  /** 物語の記録（フラグ）を立てる／値を変える */
+  | { kind: 'flag'; key: string; value?: number }
+  /** 塔の加護を直接授かる */
+  | { kind: 'boon'; boonId: string }
+  /** デッキの半分を手放す。choose = 自分で選ぶ（死神が持っていく）／random = ランダムに失う */
+  | { kind: 'halveDeck'; mode: 'choose' | 'random' }
+  /** 今のデッキを全てフローラに奪われ、死神が持っていたカードが戻る */
+  | { kind: 'seizeDeck' }
+  /** 今のデッキと、フローラが持つデッキを入れ替える */
+  | { kind: 'swapFloraDeck' }
+  /** 階を移動する（やり直しなど） */
+  | { kind: 'gotoFloor'; floor: number }
+  /** ランダムなステータスを0にする */
+  | { kind: 'randomStatZero' }
+  /** 死んでも引き継げるスキルツリーを解放する */
+  | { kind: 'unlockSkillTree' }
   | { kind: 'nothing' };
 
 /** 選択肢の結果。text が1ページ目、more が2ページ目以降。name はその文を話す人 */
@@ -285,6 +301,8 @@ export interface EventChoiceDef {
   failure?: EventResultDef;
   /** 選択に必要な条件（例：所持金） */
   requireGold?: number;
+  /** 出す条件（物語の記録・加護）。満たさない選択肢は出さない */
+  require?: { flag?: string; notFlag?: string; boon?: string; notBoon?: string };
 }
 
 export interface EventDef {
@@ -294,6 +312,8 @@ export interface EventDef {
   text: string[];
   /** 本文の各ページを話す人の名前（text と同じ並び。null や省略は地の文） */
   names?: (string | null)[];
+  /** この間だけ流すBGM（任意。終わると塔のBGMに戻る） */
+  bgm?: string;
   /** 背景画像 */
   background: string;
   /** 背景の上に表示する透過画像（任意） */

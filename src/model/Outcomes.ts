@@ -9,9 +9,12 @@
 // =============================================================
 import { getItem } from '@/data/items';
 import { Random } from '@/core/Random';
+import { getBoon } from '@/data/boons';
 import type { GameState } from './GameState';
 import type { EventOutcome, ItemDef, KeyColor } from './types';
-import { KEY_COLORS } from './types';
+import { KEY_COLORS, STAT_KEYS } from './types';
+
+const STAT_NAME: Record<string, string> = { hp: '体力', atk: '攻撃力', def: '防御力', mag: '魔力', luk: '運' };
 import { rollCardChoices } from './Loot';
 
 /** 戦闘外でアイテムを使う。使えたら true */
@@ -34,7 +37,9 @@ export type PendingOutcome =
   | { kind: 'equipment'; equipmentId: string }
   | { kind: 'battle'; elite: boolean }
   | { kind: 'levelUp'; levels: number[] }
-  | { kind: 'itemFull'; itemId: string };
+  | { kind: 'itemFull'; itemId: string }
+  | { kind: 'halveDeckChoose' }
+  | { kind: 'unlockSkillTree' };
 
 export interface AppliedOutcome {
   /** 画面に出す短い結果メッセージ（トースト等） */
@@ -73,6 +78,46 @@ export function applyOutcomes(gs: GameState, outcomes: EventOutcome[], rng: Rand
       case 'randomCard': res.pending.push({ kind: 'card', cardId: rollCardChoices(rng, 1, gs.data.floor)[0] }); break;
       case 'equipment': res.pending.push({ kind: 'equipment', equipmentId: o.equipmentId }); break;
       case 'battle': res.pending.push({ kind: 'battle', elite: !!o.elite }); break;
+      case 'flag': gs.setFlag(o.key, o.value ?? 1); break;
+      case 'boon': gs.addBoon(o.boonId); res.notes.push({ text: `${getBoon(o.boonId).name}を授かった`, good: true }); break;
+      case 'halveDeck':
+        if (o.mode === 'choose') res.pending.push({ kind: 'halveDeckChoose' });
+        else {
+          const lost = gs.removeRandomHalfOfDeck();
+          gs.data.reaperDeck = [...(gs.data.reaperDeck ?? []), ...lost];
+          res.notes.push({ text: `デッキの${lost.length}枚を失った`, good: false });
+        }
+        break;
+      case 'seizeDeck': {
+        // 今のデッキはフローラの手に渡り、死神が持っていた半分が戻る
+        const back = gs.data.reaperDeck ?? [];
+        gs.data.floraDeck = gs.data.deck;
+        gs.data.deck = back;
+        gs.data.reaperDeck = [];
+        gs.changed();
+        res.notes.push({ text: `デッキを奪われ、${back.length}枚が戻った`, good: false });
+        break;
+      }
+      case 'swapFloraDeck': {
+        const mine = gs.data.deck;
+        gs.data.deck = gs.data.floraDeck ?? [];
+        gs.data.floraDeck = mine;
+        gs.changed();
+        res.notes.push({ text: `デッキを入れ替えた（${gs.data.deck.length}枚）`, good: true });
+        break;
+      }
+      case 'gotoFloor': gs.data.floor = o.floor; break;
+      case 'randomStatZero': {
+        const keys = STAT_KEYS.filter((k) => gs.data.baseStats[k] > 0);
+        if (keys.length) {
+          const k = rng.pick(keys);
+          gs.data.baseStats[k] = 0;
+          gs.changed();
+          res.notes.push({ text: `${STAT_NAME[k]}が0になった`, good: false });
+        }
+        break;
+      }
+      case 'unlockSkillTree': res.pending.push({ kind: 'unlockSkillTree' }); break;
       case 'nothing': break;
     }
   }

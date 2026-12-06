@@ -74,6 +74,9 @@ export const BGM = {
   bgm_boss_brains: { file: 'audio/bgm/bgm_boss_brains.mp3', volume: 0.5, usage: 'ボス戦（Battle of the Brains）', stream: true },
   bgm_boss_final: { file: 'audio/bgm/bgm_boss_final.mp3', volume: 0.55, usage: '最終ボス戦（旧タイトル曲）', stream: true },
   bgm_shop: { file: 'audio/bgm/bgm_shop.mp3', volume: 0.45, usage: 'ショップ（闇商人含む）' },
+  bgm_monolith: { file: 'audio/bgm/bgm_monolith.mp3', volume: 0.5, usage: 'モノリスとの会話（低い鐘と重い響き）' },
+  bgm_flora: { file: 'audio/bgm/bgm_flora.mp3', volume: 0.5, usage: 'フローラとの会話（オルゴールのやさしい曲）' },
+  bgm_reaper: { file: 'audio/bgm/bgm_reaper.mp3', volume: 0.5, usage: '死神との会話（不協和音と弔いの鐘）' },
   bgm_gameover: { file: 'audio/bgm/bgm_gameover.mp3', volume: 0.5, usage: 'ゲームオーバー' },
 } satisfies Record<string, SoundDef>;
 

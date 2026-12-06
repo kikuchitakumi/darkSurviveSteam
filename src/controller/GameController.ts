@@ -41,7 +41,7 @@ import { confirmDialog, openModal } from '@/view/components/Modal';
 import { setDeckNumbersProvider, showDeck } from '@/view/panels/DeckViewer';
 import { Combat } from '@/model/Combat';
 import { openStatusPanel } from '@/view/panels/StatusPanel';
-import { STORY_BEATS } from '@/data/story';
+import { STORY_BEATS, type StoryBeat } from '@/data/story';
 import { getEvent } from '@/data/events';
 import { runBoonShrine } from './BoonController';
 import { UpdateWatcher } from '@/services/updateWatcher';
@@ -54,6 +54,7 @@ import { runShop } from './ShopController';
 import { runEvent } from './EventController';
 import { runTreasure } from './TreasureController';
 import { LITE_MODE } from '@/core/device';
+import { shardsForRun, skillBonus } from '@/data/skillTree';
 
 type RouteResult = 'ok' | 'lost' | 'clear';
 
@@ -150,6 +151,7 @@ export class GameController {
     const rng = new Random(seed ^ 0x5eed);
     const result = rollStats(rng);
     this.gs = GameState.create(seed, result.stats, result.talents, result.rich, getStarterDeck());
+    this.gs.applySkills(Storage.loadMeta().skills ?? []);
     this.gs.data.floor = Math.min(BALANCE.MAX_FLOOR, Math.max(1, Math.floor(floor)));
     this.isDebugRun = true;
   }
@@ -161,10 +163,12 @@ export class GameController {
     const seed = Random.randomSeed();
     const rng = new Random(seed ^ 0x5eed);
     let view!: ReturnType<typeof showStatRoll>;
+    const skills = Storage.loadMeta().skills ?? [];
+    const bonus = skillBonus(skills);
     await ui.stage.fadeTransition(() => {
-      view = showStatRoll(seed);
+      view = showStatRoll(seed, BALANCE.BASE_AP + bonus.ap);
     });
-    let rerolls = BALANCE.STAT_REROLLS;
+    let rerolls = BALANCE.STAT_REROLLS + bonus.rerolls;
     let result = rollStats(rng);
     while (true) {
       await view.reveal(result, rerolls);
@@ -174,6 +178,7 @@ export class GameController {
       result = rollStats(rng);
     }
     this.gs = GameState.create(seed, result.stats, result.talents, result.rich, getStarterDeck());
+    this.gs.applySkills(skills);
     const meta = Storage.loadMeta();
     meta.totalRuns++;
     Storage.saveMeta(meta);
@@ -211,11 +216,16 @@ export class GameController {
 
       // ---- 10階ごとの展開（物語イベント・塔の加護）。道を選ぶ前に、ラン中1回だけ ----
       if (!gs.data.chosenRoute && !gs.data.currentRoutes) {
-        const beat = STORY_BEATS.find((b) => b.floor === floor && !(gs.data.storyDone ?? []).includes(b.id));
+        const beat = STORY_BEATS.find((b) => b.floor === floor
+          && !(gs.data.storyDone ?? []).includes(b.id)
+          && (!b.requireFlag || gs.getFlag(b.requireFlag))
+          && (!b.notFlag || !gs.getFlag(b.notFlag)));
         if (beat) {
           gs.markStoryDone(beat.id);
           this.save();
-          const r = beat.kind === 'boon' ? (await runBoonShrine(this), 'ok') : await runEvent(this, getEvent(beat.eventId!));
+          let r: 'ok' | 'lost' = 'ok';
+          if (beat.kind === 'boon') await runBoonShrine(this);
+          else if (await this.shouldPlayStory(beat)) r = await runEvent(this, getEvent(beat.eventId!));
           if (r === 'lost') {
             await this.gameOver();
             return;
@@ -245,6 +255,26 @@ export class GameController {
       }
       gs.advanceFloor();
     }
+  }
+
+  /**
+   * 物語を見せるか。skippable の物語は、最初の1回だけ見せ（スキップも選べる）、
+   * 2回目以降のランでは飛ばす。
+   */
+  private async shouldPlayStory(beat: StoryBeat): Promise<boolean> {
+    if (!beat.skippable) return true;
+    const meta = Storage.loadMeta();
+    const seen = meta.storySeen ?? [];
+    if (seen.includes(beat.id)) return false;
+    // 最初の1回：見るか、飛ばすかを選ばせる（どちらでも「見た」ことにする）
+    meta.storySeen = [...seen, beat.id];
+    Storage.saveMeta(meta);
+    await ui.stage.fadeTransition(() => {
+      ui.msg.hide();
+    });
+    const pick = await ui.msg.choose([{ label: t('story.watch') }, { label: t('story.skip') }], t('story.askSkip'));
+    ui.msg.hide();
+    return pick === 0;
   }
 
   /** 選んだ道を実行する */
@@ -417,11 +447,23 @@ export class GameController {
   private async gameOver(): Promise<void> {
     const gs = this.gs!;
     Storage.deleteRun();
+    this.awardShards(false);
     const r = await showGameOver(gs);
     if (r === 'retry') {
       await this.newRun();
       await this.runLoop();
     }
+  }
+
+  /** ラン終了時に、スキルツリーのポイント（魂のかけら）を与える（スキルツリー解放後のみ） */
+  private awardShards(cleared: boolean): void {
+    const gs = this.gs!;
+    const meta = Storage.loadMeta();
+    if (this.isDebugRun || !meta.skillTree) return;
+    const n = shardsForRun(gs.data.floor, gs.data.stats.bossesKilled, cleared);
+    meta.skillPoints = (meta.skillPoints ?? 0) + n;
+    Storage.saveMeta(meta);
+    ui.toast(t('skill.earned', { n }), 'good');
   }
 
   private async gameClear(): Promise<void> {
@@ -431,6 +473,7 @@ export class GameController {
     meta.clears++;
     meta.bestFloor = Math.max(meta.bestFloor, gs.data.floor);
     Storage.saveMeta(meta);
+    this.awardShards(true);
     await wait(300);
     await showClear(gs);
   }

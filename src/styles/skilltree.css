@@ -1,0 +1,17 @@
+/* スキルツリー（死んでも引き継ぐ強化） */
+.modal-skills { width: min(1500px, 94vw); }
+.skill-points { text-align: center; font-size: 30px; color: #e8d38a; margin-bottom: 18px; letter-spacing: .1em; }
+.skill-cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; }
+.skill-col { display: flex; flex-direction: column; align-items: stretch; gap: 26px; position: relative; }
+.skill-branch { text-align: center; font-size: 28px; color: #cbb6ff; border-bottom: 1px solid #4a3a6a; padding-bottom: 8px; }
+.skill-node { position: relative; padding: 14px 16px; border: 2px solid #3a3446; border-radius: 10px; background: rgba(20,16,28,.85); color: #777; text-align: center; cursor: default; }
+/* 上のスキルとつなぐ線 */
+.skill-node + .skill-node::before { content: ''; position: absolute; left: 50%; top: -28px; height: 26px; width: 2px; background: #3a3446; }
+.skill-node.available { border-color: #c9a64a; color: #e8dcc0; cursor: pointer; box-shadow: 0 0 12px rgba(201,166,74,.35); }
+.skill-node.available:hover { background: rgba(60,46,20,.9); }
+.skill-node.learned { border-color: #8fd18f; color: #d8f5d8; background: rgba(24,50,28,.85); box-shadow: 0 0 14px rgba(143,209,143,.4); }
+.skill-node.learned::before, .skill-node.available::before { background: #c9a64a; }
+.skill-name { font-size: 24px; margin-bottom: 4px; }
+.skill-desc { font-size: 18px; opacity: .85; }
+.skill-cost { margin-top: 6px; font-size: 22px; color: #e8d38a; }
+.skill-locked { opacity: .5; }

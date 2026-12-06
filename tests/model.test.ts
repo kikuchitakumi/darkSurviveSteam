@@ -5,6 +5,7 @@
 // 画面に依存しない Model 部分（戦闘・成長・抽選）が仕様通りに動くかを確認する。
 // ルールを変えた時は、まずこのテストが通るかを見ると安心。
 // =============================================================
+import { applyOutcomes } from '../src/model/Outcomes';
 import { STORY_BEATS } from '../src/data/story';
 import { getEvent } from '../src/data/events';
 import { describe, expect, it } from 'vitest';
@@ -382,6 +383,36 @@ describe('敵の行動表示・選択のカード', () => {
   });
 });
 
+describe('100階の物語：デッキの受け渡し', () => {
+  it('死神が半分を預かり、50Fでフローラが全て奪って預かり分が戻る。60Fのやり直しで入れ替わる', () => {
+    const { gs } = setup(fill('block', 11));
+    const all = gs.data.deck.map((c) => c.uid);
+    const rng = new Random(3);
+    const run = (outcomes: any[]) => applyOutcomes(gs, outcomes, rng, { gold: String, heal: String, damage: String, exp: String, item: String, itemFull: String, key: String, stat: () => '' } as any);
+    run([{ kind: 'halveDeck', mode: 'random' }]);
+    const half = gs.data.reaperDeck!.length;
+    expect(half).toBe(Math.floor(all.length / 2));
+    expect(gs.data.deck.length).toBe(all.length - half);
+    const kept = gs.data.deck.map((c) => c.uid);
+    run([{ kind: 'seizeDeck' }]);
+    expect(gs.data.deck.map((c) => c.uid).sort()).toEqual(gs.data.floraDeck!.length ? gs.data.deck.map((c) => c.uid).sort() : []);
+    expect(gs.data.floraDeck!.map((c) => c.uid).sort()).toEqual(kept.sort());
+    expect(gs.data.deck).toHaveLength(half);
+    run([{ kind: 'swapFloraDeck' }]);
+    expect(gs.data.deck.map((c) => c.uid).sort()).toEqual(kept.sort());
+  });
+
+  it('フラグと階の移動・ステータス0化', () => {
+    const { gs } = setup(fill('block'));
+    const rng = new Random(5);
+    const labels = { gold: String, heal: String, damage: String, exp: String, item: String, itemFull: String, key: String, stat: () => '' } as any;
+    applyOutcomes(gs, [{ kind: 'flag', key: 'redo50' }, { kind: 'gotoFloor', floor: 49 }, { kind: 'randomStatZero' }], rng, labels);
+    expect(gs.getFlag('redo50')).toBe(1);
+    expect(gs.data.floor).toBe(49);
+    expect(Object.values(gs.data.baseStats).includes(0)).toBe(true);
+  });
+});
+
 describe('塔の加護・物語', () => {
   it('塔の加護：戦闘開始時の状態とステータス補正が付く', () => {
     const { gs } = setup(fill('block'));
@@ -396,12 +427,14 @@ describe('塔の加護・物語', () => {
 
   it('物語イベントは、決めた階に1回だけ起きる記録が残せる', () => {
     const { gs } = setup(fill('block'));
-    expect(STORY_BEATS.some((b) => b.floor === 25 && b.eventId === 'story_monolith')).toBe(true);
-    expect(STORY_BEATS.some((b) => b.floor === 50 && b.eventId === 'story_flora')).toBe(true);
+    expect(STORY_BEATS.some((b) => b.floor === 10 && b.eventId === 'story_monolith_first')).toBe(true);
+    expect(STORY_BEATS.some((b) => b.floor === 20 && b.eventId === 'story_flora_meet')).toBe(true);
+    expect(STORY_BEATS.some((b) => b.floor === 40 && b.eventId === 'story_reaper')).toBe(true);
+    expect(STORY_BEATS.some((b) => b.floor === 50 && b.eventId === 'story_flora_return')).toBe(true);
     for (const b of STORY_BEATS) if (b.kind === 'event') expect(getEvent(b.eventId!).id).toBe(b.eventId);
-    gs.markStoryDone('story_flora');
-    gs.markStoryDone('story_flora');
-    expect(gs.data.storyDone).toEqual(['story_flora']);
+    gs.markStoryDone('story_flora_meet');
+    gs.markStoryDone('story_flora_meet');
+    expect(gs.data.storyDone).toEqual(['story_flora_meet']);
   });
 });
 
@@ -448,5 +481,22 @@ describe('報酬・ショップ', () => {
     for (let i = 0; i < 2000; i++) if (rollShop(10, rng).dark) dark++;
     expect(dark / 2000).toBeGreaterThan(0.15);
     expect(dark / 2000).toBeLessThan(0.25);
+  });
+});
+
+describe('スキルツリー', () => {
+  it('効果を合計し、AP・振り直し・ステータスに反映される', async () => {
+    const { skillBonus, canLearn, SKILLS } = await import('../src/data/skillTree');
+    const b = skillBonus(['wis2', 'fate4', 'wis4', 'life1']);
+    expect(b.ap).toBe(1);
+    expect(b.rerolls).toBe(2);
+    expect(b.stats.hp).toBe(1);
+    expect(b.stats.luk).toBe(1);
+    // 前提を満たしていないと覚えられない
+    expect(canLearn('life2', [], 99)).toBe(false);
+    expect(canLearn('life2', ['life1'], 3)).toBe(false);
+    expect(canLearn('life2', ['life1'], 4)).toBe(true);
+    // 前提IDは全て実在する
+    for (const s of SKILLS) for (const r of s.requires) expect(SKILLS.some((x) => x.id === r)).toBe(true);
   });
 });

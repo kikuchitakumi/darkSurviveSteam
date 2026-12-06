@@ -452,6 +452,54 @@ const BGM_RECIPES: Record<string, () => Float32Array> = {
     pad(o, 0, L, [50, 57], 0.015, 600);
     return normalize(wrapLoop(reverb(o, 0.4), Math.floor(L * SR)), 0.75);
   },
+  // ---- モノリスとの会話：深い響きと遠い鐘 ----
+  bgm_monolith: () => {
+    const L = 40;
+    const o = buf(L + 5);
+    tone(o, { start: 0, dur: L + 2, freq: mtof(28), type: 'saw', vol: 0.1, lp: 140, detune: 0.002 });
+    tone(o, { start: 0, dur: L + 2, freq: mtof(35), type: 'sine', vol: 0.06, attack: 3 });
+    [0, 10, 20, 30].forEach((s, i) => pad(o, s, 10, i % 2 ? [40, 47, 52] : [40, 46, 52], 0.035, 420));
+    rand = makeRng(61);
+    for (let t = 2; t < L - 3; t += 7 + rand() * 3) metal(o, t, 70 + rand() * 20, 0.16, 3.2); // 石を打つ低い鐘
+    for (let t = 5; t < L - 3; t += 9) musicBox(o, t, [52, 55, 59, 57][Math.floor(rand() * 4)], 0.05);
+    wind(o, L + 2, 0.05);
+    return normalize(wrapLoop(reverb(o, 0.7, 0.92), Math.floor(L * SR)), 0.75);
+  },
+  // ---- フローラとの会話：オルゴールのやさしいワルツ ----
+  bgm_flora: () => {
+    const bpm = 72;
+    const beat = 60 / bpm;
+    const bars = 16;
+    const L = bars * 3 * beat;
+    const o = buf(L + 4);
+    const chords = [[50, 57, 62, 66], [47, 54, 59, 62], [43, 50, 55, 59], [45, 52, 57, 61]];
+    const melody = [78, 76, 74, 76, 0, 71, 74, 73, 71, 69, 0, 0, 71, 74, 78, 76, 74, 73, 71, 74, 0, 0, 81, 78, 76, 74, 73, 0, 69, 71, 73, 74, 0, 0];
+    for (let b = 0; b < bars; b++) {
+      const ch = chords[b % 4];
+      tone(o, { start: b * 3 * beat, dur: beat * 1.4, freq: mtof(ch[0]), type: 'tri', vol: 0.12, decay: 0.6 });
+      for (const k of [1, 2]) ch.slice(1).forEach((m) => musicBox(o, (b * 3 + k) * beat, m, 0.022));
+      for (let k = 0; k < 3; k++) {
+        const m = melody[(b * 3 + k) % melody.length];
+        if (m) musicBox(o, (b * 3 + k) * beat, m, 0.11);
+      }
+    }
+    pad(o, 0, L, [50, 57, 61], 0.02, 900);
+    return normalize(wrapLoop(reverb(o, 0.5, 0.88), Math.floor(L * SR)), 0.75);
+  },
+  // ---- 死神との会話：不協和音と弔いの鐘 ----
+  bgm_reaper: () => {
+    const L = 36;
+    const o = buf(L + 5);
+    tone(o, { start: 0, dur: L + 2, freq: mtof(30), type: 'saw', vol: 0.09, lp: 160, detune: 0.006 });
+    tone(o, { start: 0, dur: L + 2, freq: mtof(31), type: 'saw', vol: 0.06, lp: 160, detune: 0.006 }); // 半音の唸り
+    [0, 9, 18, 27].forEach((s, i) => pad(o, s, 9, i % 2 ? [42, 48, 54] : [41, 48, 53], 0.03, 520));
+    rand = makeRng(77);
+    for (let t = 1; t < L - 2; t += 4.5) metal(o, t, 110, 0.2, 3.5); // 弔いの鐘
+    const fall = [81, 79, 78, 76, 74, 73, 71, 69];
+    fall.forEach((m, i) => musicBox(o, 2 + i * 4, m, 0.08));
+    wind(o, L + 2, 0.06);
+    return normalize(wrapLoop(reverb(o, 0.65, 0.9), Math.floor(L * SR)), 0.75);
+  },
   // ---- ゲームオーバー ----
   bgm_gameover: () => {
     const L = 20;

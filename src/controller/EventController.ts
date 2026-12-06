@@ -6,7 +6,10 @@
 // を行う。結果の適用は Model（Outcomes.applyOutcomes）。
 // 結果が「戦闘」の場合はそのまま戦闘・報酬に進む。
 // =============================================================
+import { Audio } from '@/core/AudioManager';
+import { Storage } from '@/core/Storage';
 import { getCard } from '@/data/cards';
+import { pickCard } from '@/view/panels/DeckViewer';
 import { getItem } from '@/data/items';
 import { t } from '@/i18n';
 import { pickEvent } from '@/model/FloorGenerator';
@@ -44,15 +47,28 @@ export async function runEvent(ctx: GameController, forced?: EventDef): Promise<
     });
   });
 
+  // 会話専用のBGM（任意）
+  if (ev.bgm) void Audio.playBgm(ev.bgm as any);
   for (const [i, page] of ev.text.entries()) await ui.msg.say(td('event', ev.id, `text${i}`, page), { name: ev.names?.[i] ?? undefined });
 
   const luk = gs.stats.luk;
-  const idx = await ui.msg.choose(ev.choices.map((c, i) => ({
+  // 物語の記録・加護で、出す選択肢を絞る
+  const visible = ev.choices.map((c, i) => ({ c, i })).filter(({ c }) => {
+    const r = c.require;
+    if (!r) return true;
+    if (r.flag && !gs.getFlag(r.flag)) return false;
+    if (r.notFlag && gs.getFlag(r.notFlag)) return false;
+    if (r.boon && !gs.hasBoon(r.boon)) return false;
+    if (r.notBoon && gs.hasBoon(r.notBoon)) return false;
+    return true;
+  });
+  const pick = await ui.msg.choose(visible.map(({ c, i }) => ({
     // 「（HP 20回復）」「（運判定）」のような、選んだ後の効果が分かる書き添えは出さない
     label: hideEffectHint(td('event', ev.id, `choice${i}`, c.label)),
     sub: c.luckCheck ? t('event.luck', { n: Math.round(luckChance(luk, c.luckCheck) * 100) }) : undefined,
     disabled: c.requireGold !== undefined && gs.data.gold < c.requireGold,
   })));
+  const idx = visible[pick].i;
   const choice = ev.choices[idx];
   const success = !choice.luckCheck || gs.rng.chance(luckChance(luk, choice.luckCheck));
   const result = success ? choice.success : choice.failure ?? choice.success;
@@ -89,11 +105,27 @@ export async function runEvent(ctx: GameController, forced?: EventDef): Promise<
       if (await offerItemSwap(gs, p.itemId)) ui.toast(t('item.swapped', { name }), 'good');
       else ui.toast(t('reward.itemFull', { name }), 'bad');
     }
+    else if (p.kind === 'halveDeckChoose') {
+      // 死神に差し出すカードを、デッキの半分になるまで自分で選ぶ
+      const n = Math.floor(gs.data.deck.length / 2);
+      for (let k = 0; k < n; k++) {
+        const c = (await pickCard(gs.data.deck, t('story.reaperPick', { n: n - k }))) ?? gs.data.deck[0];
+        gs.removeCard(c.uid);
+        (gs.data.reaperDeck ??= []).push(c);
+      }
+      ui.toast(t('story.reaperTook', { n }), 'bad');
+    } else if (p.kind === 'unlockSkillTree') {
+      const meta = Storage.loadMeta();
+      meta.skillTree = true;
+      Storage.saveMeta(meta);
+      ui.toast(t('story.skillTreeUnlocked'), 'good');
+    }
     else if (p.kind === 'battle') {
       const r = await runBattle(ctx, p.elite ? 'elite' : 'normal');
       if (r === 'lost') return 'lost';
       await runRewards(ctx, p.elite ? 'elite' : 'normal');
     }
   }
+  if (ev.bgm) void Audio.playBgm('bgm_tower');
   return 'ok';
 }

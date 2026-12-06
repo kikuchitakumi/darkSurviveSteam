@@ -16,6 +16,8 @@ export interface BoonDef {
   description: string;
   status?: { status: StatusId; amount: number };
   stats?: Partial<Stats>;
+  /** true の加護は、祠のランダムな候補には出ない（物語で授かるもの） */
+  special?: boolean;
 }
 
 export const BOONS: BoonDef[] = [
@@ -27,6 +29,7 @@ export const BOONS: BoonDef[] = [
   { id: 'boon_vitality', name: '生命の加護', description: '体力 +4。', stats: { hp: 4 } },
   { id: 'boon_fortune', name: '幸運の加護', description: '運 +4。', stats: { luk: 4 } },
   { id: 'boon_guard', name: '守護の加護', description: '防御力 +3。', stats: { def: 3 } },
+  { id: 'boon_flora', name: 'フローラの加護', description: '80階の代償を拒む。体力 +2、運 +2。', stats: { hp: 2, luk: 2 }, special: true },
 ];
 
 export const getBoon = (id: string): BoonDef => {

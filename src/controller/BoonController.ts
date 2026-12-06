@@ -13,7 +13,7 @@ import type { GameController } from './GameController';
 export async function runBoonShrine(ctx: GameController): Promise<void> {
   const gs = ctx.gs!;
   const owned = new Set(gs.data.boons ?? []);
-  const pool = BOONS.filter((b) => !owned.has(b.id));
+  const pool = BOONS.filter((b) => !b.special && !owned.has(b.id));
   if (!pool.length) return;
   // 3つ（足りなければある分だけ）をランダムに選ぶ
   const offers = gs.rng.shuffle(pool.slice()).slice(0, 3);

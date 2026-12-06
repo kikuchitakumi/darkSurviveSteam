@@ -11,6 +11,7 @@
 // =============================================================
 import { BALANCE } from '@/config/balance';
 import { getBoon } from '@/data/boons';
+import { skillBonus } from '@/data/skillTree';
 import { getEquipment } from '@/data/equipment';
 import { Random } from '@/core/Random';
 import { bus } from '@/core/EventBus';
@@ -64,6 +65,14 @@ export interface RunData {
   cardRemoveCount: number;
   /** 選んだ塔の加護（ID の配列。古いセーブには無い） */
   boons?: string[];
+  /** 物語の記録（フラグ）。古いセーブには無い */
+  flags?: Record<string, number>;
+  /** 死神が持っていったデッキの半分 */
+  reaperDeck?: DeckCard[];
+  /** フローラが持っているデッキ */
+  floraDeck?: DeckCard[];
+  /** このランに反映したスキルツリーのスキル（ID） */
+  skills?: string[];
   /** 済ませた物語イベント（ID の配列。古いセーブには無い） */
   storyDone?: string[];
   uidCounter: number;
@@ -106,6 +115,7 @@ export class GameState {
       chosenRoute: null,
       cardRemoveCount: 0,
       boons: [],
+      flags: {},
       storyDone: [],
       uidCounter: 0,
       stats: { battlesWon: 0, enemiesKilled: 0, damageDealt: 0, maxHit: 0, cardsPlayed: 0, goldEarned: 0, crits: 0, bossesKilled: 0 },
@@ -115,6 +125,15 @@ export class GameState {
     deckIds.forEach((id) => gs.addCard(id, true));
     data.hp = gs.maxHp;
     return gs;
+  }
+
+  /** スキルツリーで覚えたスキルを、このランに反映する（ラン開始時に1回だけ） */
+  applySkills(ids: string[]): void {
+    this.data.skills = [...ids];
+    const b = skillBonus(ids);
+    for (const [k, v] of Object.entries(b.stats)) this.data.baseStats[k as StatKey] += v ?? 0;
+    this.data.gold += b.gold;
+    this.data.hp = this.maxHp;
   }
 
   /** セーブ用に乱数状態を書き戻した data を返す */
@@ -176,7 +195,7 @@ export class GameState {
 
   /** 最大AP（基本3 + 装備補正） */
   get maxAp(): number {
-    let ap = BALANCE.BASE_AP;
+    let ap = BALANCE.BASE_AP + skillBonus(this.data.skills).ap;
     for (const slot of ['weapon', 'armor', 'accessory'] as EquipSlot[]) {
       const id = this.data.equipment[slot];
       if (id) ap += getEquipment(id).ap ?? 0;
@@ -340,6 +359,31 @@ export class GameState {
     this.data.boons ??= [];
     if (!this.data.boons.includes(id)) this.data.boons.push(id);
     this.changed();
+  }
+
+  getFlag(key: string): number {
+    return this.data.flags?.[key] ?? 0;
+  }
+
+  setFlag(key: string, value = 1): void {
+    this.data.flags ??= {};
+    this.data.flags[key] = value;
+  }
+
+  hasBoon(id: string): boolean {
+    return (this.data.boons ?? []).includes(id);
+  }
+
+  /** デッキの半分（切り捨て）を取り出す。mode: random = ランダム、先頭から = 呼び出し側が選ぶ */
+  removeRandomHalfOfDeck(): DeckCard[] {
+    const n = Math.floor(this.data.deck.length / 2);
+    const removed: DeckCard[] = [];
+    for (let i = 0; i < n; i++) {
+      const idx = this.rng.int(0, this.data.deck.length - 1);
+      removed.push(...this.data.deck.splice(idx, 1));
+    }
+    this.changed();
+    return removed;
   }
 
   /** 物語イベントを済ませたことを記録する */

@@ -178,7 +178,7 @@ function textInput(ctx: FormCtx, obj: any, key: string): HTMLInputElement {
 // -------------------------------------------------------------
 // イベントの結果
 // -------------------------------------------------------------
-const OUTCOME_LABEL: Record<EventOutcome['kind'], string> = {
+const OUTCOME_LABEL: Partial<Record<EventOutcome['kind'], string>> = {
   gold: 'お金', heal: 'HP回復', damage: 'ダメージ', exp: '経験値', card: 'カードを得る', randomCard: 'ランダムなカード',
   item: 'アイテム', key: '鍵', equipment: '装備品', stat: 'ステータス増減', battle: '戦闘になる', nothing: '何もなし',
 };

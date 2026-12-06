@@ -13,6 +13,8 @@ import { t } from '@/i18n';
 import { animate, button, clear, h } from '../dom';
 import { ui } from '../ui';
 import { openOptions } from '../panels/OptionsPanel';
+import { Storage } from '@/core/Storage';
+import { openSkillTree } from '../panels/SkillTreePanel';
 import { openDebugStart } from '../panels/DebugPanel';
 import { openEditor } from '@/editor/EditorApp';
 import { sourceUpdatedText } from '../debugStamp';
@@ -36,6 +38,7 @@ export function showTitle(opts: { hasSave: boolean; bestFloor: number }): Promis
     const menu = h('div.title-menu', {}, [
       button(t('title.start'), () => done({ action: 'start' }), { cls: 'title-btn' }),
       button(t('title.continue'), () => done({ action: 'continue' }), { cls: 'title-btn', disabled: !opts.hasSave }),
+      button(t('title.skills'), () => openSkillTree(), { cls: 'title-btn', disabled: !Storage.loadMeta().skillTree, sub: Storage.loadMeta().skillTree ? undefined : t('skill.locked') }),
       button(t('title.option'), () => openOptions(), { cls: 'title-btn' }),
       // デバッグ用（URL に ?debug=1 がある時だけ）：好きな階から開始
       GAME_CONFIG.DEBUG

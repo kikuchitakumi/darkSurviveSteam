@@ -37,6 +37,14 @@ export interface MetaData {
   bestFloor: number;
   totalRuns: number;
   clears: number;
+  /** 一度見た物語（スキップできる会話を、2回目から飛ばすための記録） */
+  storySeen?: string[];
+  /** スキルツリーが解放されているか（死んでも引き継ぐ） */
+  skillTree?: boolean;
+  /** スキルポイント（魂のかけら） */
+  skillPoints?: number;
+  /** 覚えたスキル（ID） */
+  skills?: string[];
 }
 
 function read<T>(key: string): T | null {

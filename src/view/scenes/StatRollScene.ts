@@ -25,7 +25,7 @@ export interface StatRollView {
   waitChoice(): Promise<'reroll' | 'accept'>;
 }
 
-export function showStatRoll(seed: number): StatRollView {
+export function showStatRoll(seed: number, ap: number = BALANCE.BASE_AP): StatRollView {
   const root = ui.stage.scene;
   clear(root);
   ui.hud.setVisible(false);
@@ -44,7 +44,7 @@ export function showStatRoll(seed: number): StatRollView {
     grid.append(box);
   }
   // AP は固定
-  grid.append(h('div.roll-slot.fixed', {}, [h('div.roll-label', {}, 'AP'), h('div.roll-window', {}, h('div.roll-num', {}, String(BALANCE.BASE_AP))), h('div.roll-tag'), h('div.roll-desc', {}, t('stat.ap.desc'))]));
+  grid.append(h('div.roll-slot.fixed', {}, [h('div.roll-label', {}, 'AP'), h('div.roll-window', {}, h('div.roll-num', {}, String(ap))), h('div.roll-tag'), h('div.roll-desc', {}, t('stat.ap.desc'))]));
 
   const goldNum = h('div.roll-gold-num', {}, '---');
   const goldTag = h('div.roll-tag');
