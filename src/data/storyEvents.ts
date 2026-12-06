@@ -236,8 +236,8 @@ export const STORY_EVENTS: EventDef[] = [
         success: {
           name: 'フローラ',
           text: '……全部、終わったら。必ず、話します。',
-          more: ['鎌が閃き、手札の全てが彼女の手に渡った。代わりに、40階で預けたカードが、手元へ戻ってきた。'],
-          outcomes: [{ kind: 'seizeDeck' }, { kind: 'flag', key: 'flora_reaper' }],
+          more: ['鎌が閃き、手札の全てが彼女の手に渡った。代わりに、40階で預けたカードが、手元へ戻ってきた。', '胸元に咲いていた花が、色を失って枯れ落ちた。〈フローラの加護〉が、消えていく。'],
+          outcomes: [{ kind: 'seizeDeck' }, { kind: 'removeBoon', boonId: 'boon_flora' }, { kind: 'flag', key: 'flora_reaper' }],
         },
       },
       {
@@ -246,7 +246,7 @@ export const STORY_EVENTS: EventDef[] = [
           name: 'フローラ',
           text: '……ありがとう。そして、ごめんなさい。',
           more: ['彼女の頬を、一筋、涙が伝った。', '鎌が閃き、手札の全てが彼女の手に渡った。代わりに、40階で預けたカードが、手元へ戻ってきた。'],
-          outcomes: [{ kind: 'seizeDeck' }, { kind: 'flag', key: 'flora_reaper' }],
+          outcomes: [{ kind: 'seizeDeck' }, { kind: 'removeBoon', boonId: 'boon_flora' }, { kind: 'flag', key: 'flora_reaper' }],
         },
       },
     ],
@@ -274,7 +274,7 @@ export const STORY_EVENTS: EventDef[] = [
     choices: [
       {
         label: '「ありがとう」と受け取る',
-        success: { name: 'フローラ', text: '礼を言うのは、私のほうです。……どうか、気をつけて。', outcomes: [{ kind: 'swapFloraDeck' }, { kind: 'flag', key: 'redo50', value: 0 }] },
+        success: { name: 'フローラ', text: '礼を言うのは、私のほうです。……どうか、気をつけて。', more: ['彼女は、枯れた花を、あなたの胸元にそっと挿した。花は、淡く光って、もう一度、咲いた。', '〈フローラの加護〉を取り戻した。'], outcomes: [{ kind: 'swapFloraDeck' }, { kind: 'boon', boonId: 'boon_flora' }, { kind: 'flag', key: 'redo50', value: 0 }] },
       },
     ],
   },
@@ -299,7 +299,7 @@ export const STORY_EVENTS: EventDef[] = [
     enabled: false,
     choices: [
       {
-        label: '五十階をやり直す（カードを、もう一度入れ替えられる）',
+        label: '五十階をやり直す（カードを入れ替え、フローラの加護を取り戻せる）',
         success: {
           name: '女神',
           text: '分かりました。時を、巻き戻しましょう。',
@@ -308,7 +308,7 @@ export const STORY_EVENTS: EventDef[] = [
         },
       },
       {
-        label: '伝説の剣を受け取る',
+        label: '伝説の剣を受け取る（フローラの加護は、戻らない）',
         success: {
           name: '女神',
           text: 'この剣は、かつて、一人の勇者が使っていたもの。……あなたに、託します。',
@@ -375,12 +375,15 @@ export const STORY_EVENTS: EventDef[] = [
     title: '最後の問い',
     bgm: 'bgm_monolith',
     text: [
-      '八十階。黒い石柱が、階段の踊り場に立っていた。',
+      '八十階。黒い石柱が、階段の踊り場に立っていた。刻まれた名前が、不安げに震えている。',
       '……また会ったな。ここから先は、塔の核心だ。無傷では、通せぬ。',
-      '通行には、代償がいる。仲間を置いていくか、札の半分を捧げるか、力の一つを手放すか。',
-      '石の表面が、淡く光った。……だが、そなたには、あの庭師の加護がある。',
+      '通行には、代償がいる。仲間を石に預けるか、札の半分を捧げるか、力の一つを手放すか。三つのうち、一つだ。',
+      '拒むことは、できぬ。……ただ一つの例外を除いて。',
+      '石は、そなたの胸元を、じっと見つめた。',
+      '庭師の加護は、まだ、そこにあるか？',
     ],
-    names: [null, 'モノリス', 'モノリス', 'モノリス'],
+    names: [null, 'モノリス', 'モノリス', 'モノリス', null, 'モノリス'],
+    pageFx: { 0: 'beat', 2: 'shake', 4: 'beat' },
     background: BG,
     weight: 0,
     enabled: false,
@@ -396,12 +399,12 @@ export const STORY_EVENTS: EventDef[] = [
         },
       },
       {
-        label: '仲間を置いていく',
-        require: { notBoon: 'boon_flora' },
+        label: '仲間（ヴァイス）を、石に預ける',
+        require: { notBoon: 'boon_flora', flag: 'ally_vice' },
         success: {
           name: 'モノリス',
           text: 'そうか。……仲間を、石の中へ。',
-          more: ['ヴァイスは、静かに頷いた。「また、会おう」。そう言って、石の中へ溶けていった。'],
+          more: ['ヴァイスは、静かに頷いた。「また、会おう。……今度は、俺が待つ番だ」', '彼の体が、光の粒になって、石の中へ溶けていった。肩の重みが、すっと軽くなる。それが、たまらなく寂しい。'],
           outcomes: [{ kind: 'flag', key: 'ally_vice', value: 0 }, { kind: 'exp', amount: 100 }],
         },
       },
@@ -411,7 +414,7 @@ export const STORY_EVENTS: EventDef[] = [
         success: {
           name: 'モノリス',
           text: '札の半分を、石に刻む。……運に任せよ。',
-          more: ['手札が光となって、石の表面に吸い込まれていく。'],
+          more: ['手札が光となって、石の表面に吸い込まれていく。', 'どの札が残り、どの札が消えたのか。確かめるのが、怖い。'],
           outcomes: [{ kind: 'halveDeck', mode: 'random' }],
         },
       },
@@ -421,7 +424,7 @@ export const STORY_EVENTS: EventDef[] = [
         success: {
           name: 'モノリス',
           text: 'どの力が消えるかは、石が決める。',
-          more: ['胸の奥から、何かが抜け落ちていった。'],
+          more: ['胸の奥から、何かが抜け落ちていった。', '拳を握る。……さっきまで、そこにあったはずの力が、もう無い。'],
           outcomes: [{ kind: 'randomStatZero' }],
         },
       },

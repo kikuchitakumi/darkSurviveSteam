@@ -119,6 +119,9 @@ export function applyOutcomes(gs: GameState, outcomes: EventOutcome[], rng: Rand
         break;
       }
       case 'unlockSkillTree': res.pending.push({ kind: 'unlockSkillTree' }); break;
+      case 'removeBoon':
+        if (gs.hasBoon(o.boonId)) { gs.removeBoon(o.boonId); res.notes.push({ text: `${getBoon(o.boonId).name}を失った`, good: false }); }
+        break;
       case 'candle': { const v = gs.addCandle(o.amount); res.notes.push({ text: `ろうそく ${v >= 0 ? '+' : ''}${Math.round(v)}%`, good: v >= 0 }); break; }
       case 'nothing': break;
     }

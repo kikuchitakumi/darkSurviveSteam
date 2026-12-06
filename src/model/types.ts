@@ -301,6 +301,8 @@ export type EventOutcome =
   | { kind: 'randomStatZero' }
   /** 死んでも引き継げるスキルツリーを解放する */
   | { kind: 'unlockSkillTree' }
+  /** 塔の加護を失う */
+  | { kind: 'removeBoon'; boonId: string }
   /** ろうそくの長さを増減する（%） */
   | { kind: 'candle'; amount: number }
   | { kind: 'nothing' };

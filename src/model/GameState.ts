@@ -402,6 +402,12 @@ export class GameState {
     this.changed();
   }
 
+  removeBoon(id: string): void {
+    this.data.boons = (this.data.boons ?? []).filter((b) => b !== id);
+    this.data.hp = Math.min(this.data.hp, this.maxHp);
+    this.changed();
+  }
+
   getFlag(key: string): number {
     return this.data.flags?.[key] ?? 0;
   }

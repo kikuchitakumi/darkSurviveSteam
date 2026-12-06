@@ -657,3 +657,35 @@ describe('仲間ヴァイス（70階）', () => {
     expect(c.takeEvents().some((e) => e.t === 'viceAct')).toBe(false);
   });
 });
+
+describe('80階の代償', () => {
+  const labels = { gold: String, heal: String, damage: String, exp: String, item: String, itemFull: String, key: String, stat: () => '' } as any;
+  const outcomesOf = (id: string, i = 0) => getEvent(id).choices[i].success.outcomes;
+
+  it('50階でフローラの加護を失い、やり直すと取り戻す。加護があれば80階の代償は出ない', () => {
+    const gs = newGame();
+    const rng = new Random(2);
+    applyOutcomes(gs, [{ kind: 'boon', boonId: 'boon_flora' }], rng, labels);
+    expect(gs.hasBoon('boon_flora')).toBe(true);
+    applyOutcomes(gs, outcomesOf('story_flora_return'), rng, labels);
+    expect(gs.hasBoon('boon_flora')).toBe(false);
+    const tolls = getEvent('story_monolith_again').choices.filter((c) => c.require?.notBoon === 'boon_flora');
+    expect(tolls.length).toBe(3);
+    applyOutcomes(gs, outcomesOf('story_flora_again'), rng, labels);
+    expect(gs.hasBoon('boon_flora')).toBe(true);
+  });
+  it('代償：仲間は去り、デッキは半分に、ステータスは1つ0になる', () => {
+    const gs = newGame();
+    gs.setFlag('ally_vice', 1);
+    const rng = new Random(3);
+    const n = gs.data.deck.length;
+    const ev = getEvent('story_monolith_again');
+    const by = (label: string) => ev.choices.find((c) => c.label.includes(label))!.success.outcomes;
+    applyOutcomes(gs, by('預ける'), rng, labels);
+    expect(gs.getFlag('ally_vice')).toBe(0);
+    applyOutcomes(gs, by('捧げる'), rng, labels);
+    expect(gs.data.deck.length).toBe(n - Math.floor(n / 2));
+    applyOutcomes(gs, by('手放す'), rng, labels);
+    expect(Object.values(gs.data.baseStats).includes(0)).toBe(true);
+  });
+});
