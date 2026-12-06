@@ -429,7 +429,7 @@ export class BattleScene {
       f.forecastLabel.append(
         h('div.forecast-main', {}, danger ? t('forecast.lethal') : t('forecast.damage', { n: loss })),
         // 残り HP は出さない（予想ダメージだけ）。倒される時だけ、警告の下にダメージを出す
-        danger ? h('div.forecast-sub', {}, t('forecast.lethalSub', { n: incoming - s.block })) : null,
+        ...(danger ? [h('div.forecast-sub', {}, t('forecast.lethalSub', { n: incoming - s.block }))] : []),
       );
     }
   }
