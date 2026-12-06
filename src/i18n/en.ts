@@ -260,7 +260,9 @@ export const en: Partial<Record<I18nKey, string>> & Record<string, string> = {
   'card.scheme.name': 'Scheme',
   'card.scheme.description': "Cancel an enemy's action once.",
   'card.trickery.name': 'Trickery',
-  'card.trickery.description': 'For this battle, deal +2 damage.',
+  'card.trickery.description': 'For this battle, attacks deal\n+2 damage (Strength).',
+  'card.arcane_focus.name': 'Arcane Focus',
+  'card.arcane_focus.description': 'For this battle, Magic-based attacks\ndeal +2 damage (Spell Power).',
   'card.blood_price.name': 'Blood Price',
   'card.blood_price.description': 'Take 3 damage every turn.\nFor this battle, deal extra damage\nequal to your Attack.',
   'card.tit_for_tat.name': 'Tit for Tat',
@@ -311,6 +313,7 @@ export const en: Partial<Record<I18nKey, string>> & Record<string, string> = {
   // ================= データの翻訳（状態異常） =================
   'status.strength.name': 'Strength',
   'status.turnStrength.name': 'Fury',
+  'status.spellPower.name': 'Spell Power',
   'status.dexterity.name': 'Dexterity',
   'status.weak.name': 'Weak',
   'status.vulnerable.name': 'Vulnerable',

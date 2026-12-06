@@ -383,3 +383,11 @@
 .hpchange-bar { display: flex; align-items: center; gap: 10px; }
 .hpchange-bar .bar-hp.big { width: 420px; }
 .hpchange-from-to { font-size: 24px; font-weight: 700; color: #f0e4c8; text-shadow: 0 2px 3px #000; }
+
+/* イベントの結果の一覧 */
+.outcome-overlay { position: absolute; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.55); cursor: pointer; }
+.outcome-card { display: flex; flex-direction: column; gap: 12px; padding: 28px 64px; border: 14px solid transparent; border-image: var(--panel-img) 40 fill / 14px stretch; min-width: 520px; }
+.outcome-row { display: flex; align-items: center; gap: 18px; font-family: var(--font-title); font-weight: 900; font-size: 56px; line-height: 1.2; text-shadow: 0 0 6px #000, 0 3px 3px #000; }
+.outcome-row.good { color: #ffe08a; }
+.outcome-row.bad { color: #ff7a6a; }
+.outcome-mark { font-size: 34px; }

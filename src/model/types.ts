@@ -27,6 +27,7 @@ export type Rarity = 'basic' | 'common' | 'rare' | 'legendary';
 export type StatusId =
   | 'strength' // 筋力：攻撃ダメージ +N（戦闘中ずっと）
   | 'turnStrength' // 奮起：このターンだけ攻撃ダメージ +N
+  | 'spellPower' // 魔力強化：魔力を参照する攻撃のダメージ +N（戦闘中ずっと）
   | 'dexterity' // 敏捷：獲得ブロック +N
   | 'weak' // 衰弱：与ダメージ -25%
   | 'vulnerable' // 脆弱：被ダメージ +50%

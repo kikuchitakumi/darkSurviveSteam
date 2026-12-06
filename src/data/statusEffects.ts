@@ -26,7 +26,15 @@ export const STATUS_EFFECTS: Record<StatusId, StatusDef> = {
   strength: {
     id: 'strength',
     name: '筋力',
-    description: '攻撃ダメージが {n} 増加する。',
+    description: '攻撃のダメージが {n} 増加する（筋力）。',
+    polarity: 'buff',
+    decay: 'none',
+    icon: 'images/ui/status_strength.png',
+  },
+  spellPower: {
+    id: 'spellPower',
+    name: '魔力強化',
+    description: '魔力を参照する攻撃のダメージが {n} 増加する。',
     polarity: 'buff',
     decay: 'none',
     icon: 'images/ui/status_strength.png',

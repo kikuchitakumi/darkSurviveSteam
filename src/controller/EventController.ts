@@ -16,6 +16,7 @@ import { showObjectScene } from '@/view/scenes/ObjectScene';
 import { cardName, itemName, keyName } from '@/view/text';
 import { openStatusPanel } from '@/view/panels/StatusPanel';
 import { showHpChange } from '@/view/panels/HpChangePanel';
+import { showOutcomeList } from '@/view/panels/OutcomePanel';
 import { td } from '@/i18n';
 import { runBattle } from './BattleController';
 import { runRewards } from './RewardController';
@@ -68,7 +69,8 @@ export async function runEvent(ctx: GameController): Promise<'ok' | 'lost'> {
   ui.msg.hide();
   // HP が増減した時は、どれだけ変わったかを大きく見せる
   await showHpChange(hpBefore, gs.data.hp, gs.maxHp);
-  applied.notes.forEach((n) => ui.toast(n.text, n.good ? 'good' : 'bad'));
+  // 結果（G・経験値・ステータス・アイテムなど）を、大きく一覧で見せる（HP は上の表示があるので省く）
+  await showOutcomeList(applied.notes.filter((n) => !/^HP\s/.test(n.text)));
 
   if (gs.isDead) return 'lost';
   for (const p of applied.pending) {

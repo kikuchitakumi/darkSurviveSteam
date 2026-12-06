@@ -365,6 +365,8 @@ export class Combat {
     const s = this.player.statuses;
     let dmg = this.formulaValue(f, fromItem ? 'none' : 'atk', x);
     if (!fromItem) dmg += (s.strength ?? 0) + (s.turnStrength ?? 0);
+    // 魔力強化は、魔力を参照する攻撃にだけ乗る
+    if (!fromItem && f.scale === 'mag') dmg += s.spellPower ?? 0;
     if ((s.weak ?? 0) > 0) dmg *= BALANCE.WEAK_MULTIPLIER;
     const t = targetIndex !== null ? this.enemies[targetIndex] : null;
     if (t && (t.statuses.vulnerable ?? 0) > 0) dmg *= BALANCE.VULNERABLE_MULTIPLIER;
