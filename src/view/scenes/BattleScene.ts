@@ -538,7 +538,7 @@ ${t('status.turnsLeft', { n: turns })}` : '') }));
     const w = BALANCE.CELESTIAL.WEAK;
     const s = BALANCE.CELESTIAL.STRONG;
     this.celestialEl.className = `celestial-badge ${sun ? 'sun' : 'moon'}`;
-    this.celestialEl.textContent = `${sun ? '☀' : '☾'} ${t(sun ? 'celestial.sun' : 'celestial.moon')}　${t('celestial.mult', { a: sun ? w : s, m: sun ? s : w })}`;
+    this.celestialEl.textContent = `${sun ? '☀' : '☾'} ${t(sun ? 'celestial.sun' : 'celestial.moon')}　${t('celestial.mult', { a: sun ? s : w, m: sun ? w : s })}`;
   }
 
   /** 手札のカードの「使える/使えない」表示と数値を更新 */

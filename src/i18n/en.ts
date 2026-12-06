@@ -170,7 +170,7 @@ export const en: Partial<Record<I18nKey, string>> & Record<string, string> = {
   'celestial.moon': 'Moon',
   'celestial.mult': 'Atk x{a}  Mag x{m}',
   'celestial.title': 'Sun and Moon',
-  'celestial.desc': 'Alternates every floor (odd = Sun, even = Moon). Sun: Attack-based x0.5, Magic-based x1.5. Moon: the reverse. Bosses on every 10th floor fight under the moon.',
+  'celestial.desc': 'Alternates every floor (odd = Sun, even = Moon). Sun: Attack-based x1.5, Magic-based x0.5. Moon: the reverse. Bosses on every 10th floor fight under the moon.',
   'card.keywords': 'Effects',
   'story.skipButton': 'Skip',
   'story.watch': 'Watch',

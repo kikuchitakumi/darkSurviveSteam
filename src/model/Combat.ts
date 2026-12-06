@@ -181,8 +181,8 @@ export class Combat {
 
   /**
    * 日と月：階ごとに入れ替わる（奇数階＝日、偶数階＝月）。
-   *  日：攻撃力を参照する攻撃 ×0.5 / 魔力を参照する攻撃 ×1.5
-   *  月：その逆（攻撃 ×1.5 / 魔力 ×0.5）
+   *  日：攻撃力を参照する攻撃 ×1.5 / 魔力を参照する攻撃 ×0.5
+   *  月：その逆（攻撃 ×0.5 / 魔力 ×1.5）
    * 10階ごとのボス戦は、いつも月の下。101階の裏ボス戦は、日の下で戦う。
    */
   celestial: 'sun' | 'moon' = 'sun';
@@ -490,8 +490,9 @@ export class Combat {
   celestialMult(f: ValueFormula): number {
     if (!this.celestialEnabled) return 1;
     const sun = this.celestial === 'sun';
-    if (f.scale === 'mag') return sun ? BALANCE.CELESTIAL.STRONG : BALANCE.CELESTIAL.WEAK;
-    if (f.scale === 'atk' || f.scale === 'strength') return sun ? BALANCE.CELESTIAL.WEAK : BALANCE.CELESTIAL.STRONG;
+    // 日：攻撃 ×1.5・魔力 ×0.5 / 月：攻撃 ×0.5・魔力 ×1.5
+    if (f.scale === 'mag') return sun ? BALANCE.CELESTIAL.WEAK : BALANCE.CELESTIAL.STRONG;
+    if (f.scale === 'atk' || f.scale === 'strength') return sun ? BALANCE.CELESTIAL.STRONG : BALANCE.CELESTIAL.WEAK;
     return 1;
   }
 

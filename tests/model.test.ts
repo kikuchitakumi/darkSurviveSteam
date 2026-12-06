@@ -436,7 +436,7 @@ describe('軸を強くするカード', () => {
 });
 
 describe('日と月', () => {
-  it('日は攻撃×0.5・魔力×1.5、月はその逆。階ごとに入れ替わる', () => {
+  it('日は攻撃×1.5・魔力×0.5、月はその逆（攻撃×0.5・魔力×1.5）。階ごとに入れ替わる', () => {
     const calc = (floor: number) => {
       const gs = newGame(baseStats, fill('block'));
       const c = new Combat(gs, ['rusted_sentry'], 'normal', floor, new Random(1));
@@ -446,12 +446,12 @@ describe('日と月', () => {
     };
     const sun = calc(3);
     expect(sun.phase).toBe('sun');
-    expect(sun.atk).toBe(Math.round(baseStats.atk * 4 * 0.5));
-    expect(sun.mag).toBe(Math.round(baseStats.mag * 4 * 1.5 * BALANCE.MAG_DAMAGE_MULT));
+    expect(sun.atk).toBe(Math.round(baseStats.atk * 4 * 1.5));
+    expect(sun.mag).toBe(Math.round(baseStats.mag * 4 * 0.5 * BALANCE.MAG_DAMAGE_MULT));
     const moon = calc(4);
     expect(moon.phase).toBe('moon');
-    expect(moon.atk).toBe(Math.round(baseStats.atk * 4 * 1.5));
-    expect(moon.mag).toBe(Math.round(baseStats.mag * 4 * 0.5 * BALANCE.MAG_DAMAGE_MULT));
+    expect(moon.atk).toBe(Math.round(baseStats.atk * 4 * 0.5));
+    expect(moon.mag).toBe(Math.round(baseStats.mag * 4 * 1.5 * BALANCE.MAG_DAMAGE_MULT));
     // 固定ダメージは、日と月の影響を受けない
     expect(sun.fixed).toBe(5);
   });
