@@ -436,33 +436,31 @@ describe('軸を強くするカード', () => {
 });
 
 describe('日と月', () => {
-  it('日は攻撃×0.5・魔力×1.5、月はその逆。ターンごとに入れ替わる', () => {
-    const { c } = setup(fill('block'), ['rusted_sentry']);
-    c.celestialEnabled = true;
-    const atk = { amount: 0, scale: 'atk' as const, mult: 4 };
-    const mag = { amount: 0, scale: 'mag' as const, mult: 4 };
-    expect(c.celestial).toBe('sun');
-    const a0 = Math.round(baseStats.atk * 4 * 0.5);
-    const m0 = Math.round(baseStats.mag * 4 * 1.5 * BALANCE.MAG_DAMAGE_MULT);
-    expect(c.calcPlayerDamage(atk, null)).toBe(a0);
-    expect(c.calcPlayerDamage(mag, null)).toBe(m0);
-    c.endTurn();
-    expect(c.celestial).toBe('moon');
-    expect(c.calcPlayerDamage(atk, null)).toBe(Math.round(baseStats.atk * 4 * 1.5));
-    expect(c.calcPlayerDamage(mag, null)).toBe(Math.round(baseStats.mag * 4 * 0.5 * BALANCE.MAG_DAMAGE_MULT));
-    // 固定ダメージ・アイテムは、日と月の影響を受けない
-    expect(c.calcPlayerDamage({ amount: 5, scale: 'none' }, null)).toBe(5);
+  it('日は攻撃×0.5・魔力×1.5、月はその逆。階ごとに入れ替わる', () => {
+    const calc = (floor: number) => {
+      const gs = newGame(baseStats, fill('block'));
+      const c = new Combat(gs, ['rusted_sentry'], 'normal', floor, new Random(1));
+      const atk = { amount: 0, scale: 'atk' as const, mult: 4 };
+      const mag = { amount: 0, scale: 'mag' as const, mult: 4 };
+      return { phase: c.celestial, atk: c.calcPlayerDamage(atk, null), mag: c.calcPlayerDamage(mag, null), fixed: c.calcPlayerDamage({ amount: 5, scale: 'none' }, null) };
+    };
+    const sun = calc(3);
+    expect(sun.phase).toBe('sun');
+    expect(sun.atk).toBe(Math.round(baseStats.atk * 4 * 0.5));
+    expect(sun.mag).toBe(Math.round(baseStats.mag * 4 * 1.5 * BALANCE.MAG_DAMAGE_MULT));
+    const moon = calc(4);
+    expect(moon.phase).toBe('moon');
+    expect(moon.atk).toBe(Math.round(baseStats.atk * 4 * 1.5));
+    expect(moon.mag).toBe(Math.round(baseStats.mag * 4 * 0.5 * BALANCE.MAG_DAMAGE_MULT));
+    // 固定ダメージは、日と月の影響を受けない
+    expect(sun.fixed).toBe(5);
   });
 
-  it('ボス戦は月から始まり、101階は、ずっと日', () => {
+  it('10階ごとのボスは月、101階は日', () => {
     const gs = newGame(baseStats, fill('block'));
-    const boss = new Combat(gs, ['boss_flesh_warden'], 'boss', 10, new Random(1));
-    expect(boss.celestial).toBe('moon');
-    const secret = new Combat(gs, ['boss_monolith'], 'boss', 101, new Random(1));
-    secret.start();
-    secret.takeEvents();
-    secret.endTurn();
-    expect(secret.celestial).toBe('sun');
+    expect(new Combat(gs, ['boss_flesh_warden'], 'boss', 10, new Random(1)).celestial).toBe('moon');
+    expect(new Combat(gs, ['boss_flesh_warden'], 'boss', 90, new Random(1)).celestial).toBe('moon');
+    expect(new Combat(gs, ['boss_monolith'], 'boss', 101, new Random(1)).celestial).toBe('sun');
   });
 });
 

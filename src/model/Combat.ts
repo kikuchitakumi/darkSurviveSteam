@@ -180,10 +180,10 @@ export class Combat {
   private resume: { card: DeckCard; def: CardDef; rest: Effect[]; target: number | null } | null = null;
 
   /**
-   * 日と月：プレイヤーのターンごとに入れ替わる。
+   * 日と月：階ごとに入れ替わる（奇数階＝日、偶数階＝月）。
    *  日：攻撃力を参照する攻撃 ×0.5 / 魔力を参照する攻撃 ×1.5
    *  月：その逆（攻撃 ×1.5 / 魔力 ×0.5）
-   * 10階ごとのボス戦は月から始まり、101階の裏ボス戦は、ずっと日の下で戦う。
+   * 10階ごとのボス戦は、いつも月の下。101階の裏ボス戦は、日の下で戦う。
    */
   celestial: 'sun' | 'moon' = 'sun';
   /** false にすると、日と月の倍率を使わない（テスト用） */
@@ -196,7 +196,8 @@ export class Combat {
     public readonly floor: number,
     private readonly rng: Random,
   ) {
-    this.celestial = kind === 'boss' && floor <= BALANCE.MAX_FLOOR ? 'moon' : 'sun';
+    // 階ごとに入れ替わる：奇数階は日、偶数階は月（10階ごとのボスは、いつも月。101階は日）
+    this.celestial = floor % 2 === 1 ? 'sun' : 'moon';
     enemyIds.slice(0, BALANCE.MAX_ENEMIES).forEach((id, i) => this.enemies.push(this.createEnemy(id, i)));
     // ボス戦のボスだけが持つ「初見殺し」の特性
     if (kind === 'boss') {
@@ -1010,8 +1011,6 @@ export class Combat {
   private startPlayerTurn(): void {
     this.turn += 1;
     this.phase = 'player';
-    // 日と月の入れ替え（最初のターンは、そのまま。101階は、ずっと日）
-    if (this.turn > 1 && this.floor <= BALANCE.MAX_FLOOR) this.celestial = this.celestial === 'sun' ? 'moon' : 'sun';
     this.emit({ t: 'turnStart', turn: this.turn });
     this.emit({ t: 'celestial', phase: this.celestial });
     if (this.player.block > 0) {
