@@ -158,6 +158,8 @@ export const ja = {
   'reward.exp': '経験値 +{n}',
   'reward.chooseCard': 'デッキに加えるカードを1枚選べ',
   'reward.skipCard': 'カードを受け取らない',
+  'reward.confirmCard': 'このカードを選ぶ',
+  'reward.back': '戻る',
   'reward.item': 'アイテム：{name}',
   'reward.itemFull': 'アイテムがいっぱいで {name} を持てなかった',
   'reward.equipment': '装備品：{name}',

@@ -58,22 +58,62 @@ export async function showRewards(lines: RewardLine[], cardChoices: string[], nu
     panel.append(h('div.reward-subtitle', {}, t('reward.chooseCard')));
     const cards = h('div.reward-cards');
     let done = false;
+    let focused: HTMLElement | null = null;
+    const choose = (el: HTMLElement, id: string): void => {
+      if (done) return;
+      done = true;
+      Audio.play('se_card_play');
+      confirmBar.classList.remove('visible');
+      el.classList.add('picked');
+      el.style.transform = '';
+      Array.from(cards.children).forEach((c) => {
+        c.classList.remove('dimmed');
+        if (c !== el) c.classList.add('not-picked');
+      });
+      setTimeout(() => resolve(id), 550);
+    };
+    /** 1回目のクリックは「拡大して見る」。選ぶのは下の「選ぶ」ボタンから */
+    const focus = (el: HTMLElement | null): void => {
+      if (done) return;
+      if (focused) {
+        focused.classList.remove('focused');
+        focused.style.transform = '';
+      }
+      focused = el;
+      Array.from(cards.children).forEach((c) => c.classList.toggle('dimmed', !!el && c !== el));
+      confirmBar.classList.toggle('visible', !!el);
+      skipBar.classList.toggle('hidden', !!el);
+      if (!el) return;
+      Audio.play('se_hover', { volume: 0.6 });
+      // カードを画面中央へ寄せて大きく見せる（ステージ座標に換算して動かす）
+      const k = ui.stage.scale || 1;
+      const c = el.getBoundingClientRect();
+      const p = panel.getBoundingClientRect();
+      const dx = (p.left + p.width / 2 - (c.left + c.width / 2)) / k;
+      el.classList.add('focused');
+      el.style.transform = `translate(${dx}px, -10px) scale(1.65)`;
+    };
+    const confirmBar = h('div.reward-confirm', {}, [
+      button(t('reward.confirmCard'), () => focused && choose(focused, focused.dataset.cardId!), { cls: 'primary', se: 'se_card_play' }),
+      button(t('reward.back'), () => focus(null), { se: 'se_cancel' }),
+    ]);
+    const skipBar = h('div.reward-buttons', {}, [button(t('reward.skipCard'), () => !done && resolve(null), { se: 'se_cancel' })]);
     cardChoices.forEach((id, i) => {
       const el = createCardEl(getCard(id), { numbers: numbersOf(id) });
       el.classList.add('reward-card');
+      el.dataset.cardId = id;
       el.addEventListener('mouseenter', () => Audio.play('se_hover'));
-      el.addEventListener('click', () => {
-        if (done) return;
-        done = true;
-        Audio.play('se_card_play');
-        el.classList.add('picked');
-        Array.from(cards.children).forEach((c) => c !== el && c.classList.add('not-picked'));
-        setTimeout(() => resolve(id), 550);
+      el.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        if (el !== focused) focus(el);
       });
       cards.append(el);
       animate(el, [{ opacity: 0, transform: 'translateY(60px) rotateY(90deg)' }, { opacity: 1, transform: 'none' }], { duration: 450, delay: i * 120, easing: 'cubic-bezier(.2,1.1,.4,1)', fill: 'backwards' });
     });
-    panel.append(cards, h('div.reward-buttons', {}, [button(t('reward.skipCard'), () => !done && resolve(null), { se: 'se_cancel' })]));
+    // カード以外（背景）をクリックしたら拡大を戻す
+    overlay.addEventListener('click', () => focus(null));
+    panel.append(cards, skipBar);
+    overlay.append(confirmBar);
     // カードを 3D で描く（overlay が消えると自動で片付く）
     three.CardLayer?.attach({ host: cards, parent: overlay });
   });
