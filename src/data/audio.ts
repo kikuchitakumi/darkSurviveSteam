@@ -77,11 +77,27 @@ export const BGM = {
   bgm_monolith: { file: 'audio/bgm/bgm_monolith.mp3', volume: 0.5, usage: 'モノリスとの会話（低い鐘と重い響き）' },
   bgm_flora: { file: 'audio/bgm/bgm_flora.mp3', volume: 0.5, usage: 'フローラとの会話（オルゴールのやさしい曲）' },
   bgm_reaper: { file: 'audio/bgm/bgm_reaper.mp3', volume: 0.5, usage: '死神との会話（不協和音と弔いの鐘）' },
+  bgm_moon: { file: 'audio/bgm/bgm_moon.mp3', volume: 0.5, usage: '月SIDE（50階〜）の探索（冷たく澄んだ月明かり）' },
+  bgm_moon_battle: { file: 'audio/bgm/bgm_moon_battle.mp3', volume: 0.5, usage: '月SIDE（50階〜）の通常戦闘・強敵戦' },
   bgm_gameover: { file: 'audio/bgm/bgm_gameover.mp3', volume: 0.5, usage: 'ゲームオーバー' },
 } satisfies Record<string, SoundDef>;
 
 export type SeKey = keyof typeof SE;
 export type BgmKey = keyof typeof BGM;
+
+/** 月SIDEが始まる階（フローラが死神の姿で戻ってくる50階から） */
+export const MOON_SIDE_FLOOR = 50;
+
+/** 塔の探索中の曲（月SIDEでは専用の曲） */
+export function towerBgm(floor: number, zoneBgm: BgmKey = 'bgm_tower'): BgmKey {
+  return floor >= MOON_SIDE_FLOOR ? 'bgm_moon' : zoneBgm;
+}
+
+/** 通常戦闘・強敵戦の曲（月SIDEでは専用の曲） */
+export function fightBgm(floor: number, kind: 'normal' | 'elite'): BgmKey {
+  if (floor >= MOON_SIDE_FLOOR) return 'bgm_moon_battle';
+  return kind === 'elite' ? 'bgm_elite' : 'bgm_battle';
+}
 
 /** ボスごとの曲（敵ID → BGM）。ここに無いボスは bgm_boss */
 export const BOSS_BGM: Partial<Record<string, BgmKey>> = {

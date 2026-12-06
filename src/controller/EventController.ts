@@ -7,6 +7,7 @@
 // 結果が「戦闘」の場合はそのまま戦闘・報酬に進む。
 // =============================================================
 import { Audio } from '@/core/AudioManager';
+import { towerBgm } from '@/data/audio';
 import { Storage } from '@/core/Storage';
 import { getCard } from '@/data/cards';
 import { pickCard } from '@/view/panels/DeckViewer';
@@ -126,6 +127,6 @@ export async function runEvent(ctx: GameController, forced?: EventDef): Promise<
       await runRewards(ctx, p.elite ? 'elite' : 'normal');
     }
   }
-  if (ev.bgm) void Audio.playBgm('bgm_tower');
+  if (ev.bgm) void Audio.playBgm(towerBgm(gs.data.floor));
   return 'ok';
 }

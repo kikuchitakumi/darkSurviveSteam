@@ -53,6 +53,7 @@ import { runRewards } from './RewardController';
 import { runShop } from './ShopController';
 import { runEvent } from './EventController';
 import { runTreasure } from './TreasureController';
+import { towerBgm } from '@/data/audio';
 import { openFloraMenu } from '@/view/panels/FloraPanel';
 import { LITE_MODE } from '@/core/device';
 import { shardsForRun, skillBonus } from '@/data/skillTree';
@@ -365,7 +366,7 @@ export class GameController {
     const gs = this.gs!;
     const floor = gs.data.floor;
     const zone = getZone(zoneOfFloor(floor));
-    Audio.playBgm(zone.bgm as any);
+    Audio.playBgm(towerBgm(floor, zone.bgm as any));
     // ろうそくが30%を切ると、扉が影に隠れて、どこへ続くか分からなくなる
     const dark = gs.candleOn && gs.candleRatio < BALANCE.CANDLE.DOOR_SHADOW_BELOW && !isBossFloor(floor);
     const xs = routes.length === 1 ? [960] : routes.length === 2 ? [620, 1300] : [480, 960, 1440];

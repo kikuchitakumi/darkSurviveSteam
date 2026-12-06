@@ -500,6 +500,25 @@ const BGM_RECIPES: Record<string, () => Float32Array> = {
     wind(o, L + 2, 0.06);
     return normalize(wrapLoop(reverb(o, 0.65, 0.9), Math.floor(L * SR)), 0.75);
   },
+  // ---- 月SIDE（50階〜）の探索：冷たく澄んだ月明かり ----
+  bgm_moon: () => {
+    const L = 48;
+    const o = buf(L + 5);
+    tone(o, { start: 0, dur: L + 2, freq: mtof(31), type: 'sine', vol: 0.09, attack: 4 });
+    tone(o, { start: 0, dur: L + 2, freq: mtof(38), type: 'tri', vol: 0.035, attack: 5, lp: 600 });
+    // ゆっくり巡る和音（リディアン：どこか浮世離れした響き）
+    const chords = [[50, 57, 61, 66], [48, 55, 59, 64], [46, 53, 57, 62], [48, 55, 59, 66]];
+    chords.forEach((ch, i) => pad(o, i * 12, 12, ch, 0.03, 700));
+    rand = makeRng(88);
+    // 月の雫：高いオルゴールの断片（ゆっくり、間を空けて）
+    const scale = [74, 78, 81, 83, 85, 86, 90];
+    for (let t = 1.5; t < L - 3; t += 2.2 + rand() * 2.8) musicBox(o, t, scale[Math.floor(rand() * scale.length)], 0.07);
+    for (let t = 6; t < L - 4; t += 11 + rand() * 4) metal(o, t, 150 + rand() * 40, 0.08, 3.5); // 遠い鈴
+    wind(o, L + 2, 0.035);
+    return normalize(wrapLoop(reverb(o, 0.75, 0.93), Math.floor(L * SR)), 0.75);
+  },
+  // ---- 月SIDEの戦闘：冷たく、速い ----
+  bgm_moon_battle: () => battleTrack(120, 16, { bassPattern: [43, 43, 55, 43, 46, 43, 45, 41], drive: 2.2, sixteenth: true, seed: 97 }),
   // ---- ゲームオーバー ----
   bgm_gameover: () => {
     const L = 20;
