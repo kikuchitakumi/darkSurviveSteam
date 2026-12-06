@@ -27,7 +27,8 @@ export interface ShopHandlers {
   onBuy: (index: number) => Promise<boolean>;
   onRemoveCard: () => Promise<boolean>;
   removePrice: () => number;
-  removeUsed: () => boolean;
+  /** このショップで、あと何回カードを削除できるか */
+  removeLeft: () => number;
 }
 
 export function showShop(stock: ShopStock, hd: ShopHandlers): Promise<void> {
@@ -108,9 +109,10 @@ export function showShop(stock: ShopStock, hd: ShopHandlers): Promise<void> {
 
       // カード削除サービス（通常の商人のみ）
       if (!stock.dark) {
-        const used = hd.removeUsed();
+        const left = hd.removeLeft();
+        const used = left <= 0;
         const price = hd.removePrice();
-        const svc = h(`div.shop-item.shop-service${used ? '.sold' : ''}`, {}, [h('div.shop-service-icon', {}, '✂'), h('div.shop-good-name', {}, t('shop.removeCard')), h('div.shop-service-desc', {}, t('shop.removeCardDesc')), priceTag(price, used)]);
+        const svc = h(`div.shop-item.shop-service${used ? '.sold' : ''}`, {}, [h('div.shop-service-icon', {}, '✂'), h('div.shop-good-name', {}, t('shop.removeCard')), h('div.shop-service-desc', {}, `${t('shop.removeCardDesc')}（${t('shop.removeLeft', { n: left })}）`), priceTag(price, used)]);
         svc.addEventListener('click', async () => {
           if (used) return;
           if (hd.gold() < price) { Audio.play('se_error'); say(t('shop.notEnoughGold')); return; }

@@ -34,6 +34,9 @@
 .enemy-boss .enemy-name { border-image-source: var(--btn-primary-img); color: #ffd0c0; font-size: 26px; }
 .enemy-elite .enemy-name { color: #ffc080; }
 .enemy-hp { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+/* 敵にかかっているデバフ・バフは、手札に隠れないよう名札の上（足元）に出す */
+.enemy-info { position: absolute; }
+.enemy-info .status-row { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); margin-bottom: 6px; justify-content: center; flex-wrap: wrap; width: max-content; max-width: 320px; pointer-events: auto; }
 
 /* 意図（次の行動）のメダリオン */
 .intent {
@@ -224,18 +227,17 @@
 /* タッチ：カードの上下スワイプをブラウザのスクロールに取られないようにする */
 .battle-scene { touch-action: none; }
 
-/* 敵の行動の詳しい表示（行動名と、何をしてくるか） */
-.intent-detail { position: absolute; left: calc(100% + 34px); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: max-content; max-width: 260px; pointer-events: none; }
-.intent-name { font-size: 18px; font-weight: 800; color: #fff; text-shadow: 0 0 4px #000, 0 2px 2px #000; white-space: nowrap; }
-.intent-chip { display: flex; align-items: center; gap: 5px; padding: 1px 10px; border-radius: 12px; font-size: 16px; font-weight: 700; white-space: nowrap; background: rgba(10, 6, 4, 0.82); border: 1px solid rgba(255, 255, 255, 0.25); text-shadow: 0 1px 2px #000; }
-.intent-chip img { width: 20px; height: 20px; }
-.intent-chip.c-attack { color: #ff9a8a; border-color: #ff5a4a; }
-.intent-chip.c-block { color: #9ac8ff; border-color: #5a9aff; }
-.intent-chip.c-heal { color: #9affb0; border-color: #4acf70; }
-.intent-chip.c-debuff { color: #e0c8ff; border-color: #a77bff; }
-.intent-chip.c-buff { color: #ffe2a0; border-color: #d8a838; }
-.intent-chip.c-summon { color: #ffd0f0; border-color: #d86ab8; }
-.intent.used .intent-detail { opacity: 0.5; }
+/* 敵の行動：アイコン＋数字の小さなバッジ（アイコンの上に並べる） */
+.intent-badges { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); margin-bottom: 4px; display: flex; gap: 5px; pointer-events: none; }
+.intent-badge { display: flex; align-items: center; gap: 3px; padding: 0 9px; border-radius: 14px; font-size: 24px; font-weight: 900; line-height: 1.35; white-space: nowrap; background: rgba(10, 6, 4, 0.88); border: 2px solid; text-shadow: 0 1px 3px #000; }
+.intent-badge img { width: 24px; height: 24px; margin: 0; filter: none; }
+.intent-badge.c-attack { color: #ff9a8a; border-color: #ff5a4a; }
+.intent-badge.c-block { color: #9ac8ff; border-color: #5a9aff; }
+.intent-badge.c-heal { color: #9affb0; border-color: #4acf70; }
+.intent-badge.c-debuff { color: #e0c8ff; border-color: #a77bff; }
+.intent-badge.c-buff { color: #ffe2a0; border-color: #d8a838; }
+.intent-badge.c-summon { color: #ffd0f0; border-color: #d86ab8; }
+.intent.used .intent-badges { opacity: 0.5; }
 
 /* 受ける予想ダメージ：HP バーの右端に赤い縞、下に文字 */
 .bar-forecast { display: none; position: absolute; top: 0; bottom: 0; z-index: 1; background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.55) 0 6px, rgba(255, 80, 60, 0.55) 6px 12px); border-left: 2px solid #fff; transition: left 0.3s, width 0.3s; }

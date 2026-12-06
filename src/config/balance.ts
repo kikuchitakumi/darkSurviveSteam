@@ -145,9 +145,10 @@ export const BALANCE = {
   DARK_MERCHANT_CHANCE: 0.2,
   /** 階が上がるほど値段も上がる：価格 × (1 + 階 × SHOP_PRICE_PER_FLOOR) */
   SHOP_PRICE_PER_FLOOR: 0.01,
-  /** カード削除サービスの基本価格と増分 */
-  CARD_REMOVE_BASE: 50,
-  CARD_REMOVE_STEP: 25,
+  /** カード削除サービス：価格は固定（増分 0）、1つのショップで使える回数 */
+  CARD_REMOVE_BASE: 100,
+  CARD_REMOVE_STEP: 0,
+  CARD_REMOVE_PER_SHOP: 2,
   /** 闇商人の価格倍率 */
   DARK_PRICE_MULTIPLIER: 1.5,
 } as const;

@@ -203,6 +203,7 @@ export const ja = {
   'shop.services': 'サービス',
   'shop.removeCard': 'カード削除',
   'shop.removeCardDesc': 'デッキからカードを1枚取り除く',
+  'shop.removeLeft': 'あと {n} 回',
   'shop.chooseRemove': '削除するカードを選んでください',
   'shop.buy': '購入',
   'shop.sold': 'SOLD',

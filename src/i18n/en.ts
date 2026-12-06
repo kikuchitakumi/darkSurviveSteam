@@ -165,6 +165,7 @@ export const en: Partial<Record<I18nKey, string>> & Record<string, string> = {
   'shop.services': 'Services',
   'shop.removeCard': 'Remove Card',
   'shop.removeCardDesc': 'Remove one card from your deck',
+  'shop.removeLeft': '{n} left',
   'shop.chooseRemove': 'Choose a card to remove',
   'shop.buy': 'Buy',
   'shop.notEnoughGold': 'Not enough gold…',

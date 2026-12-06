@@ -7,6 +7,7 @@
 // =============================================================
 import { Audio } from '@/core/AudioManager';
 import { getCard } from '@/data/cards';
+import { BALANCE } from '@/config/balance';
 import { t } from '@/i18n';
 import { Combat } from '@/model/Combat';
 import { cardRemovePrice, rollShop } from '@/model/Loot';
@@ -19,7 +20,7 @@ import type { GameController } from './GameController';
 export async function runShop(ctx: GameController): Promise<void> {
   const gs = ctx.gs!;
   const stock = rollShop(gs.data.floor, gs.rng);
-  let removeUsed = false;
+  let removeLeft: number = BALANCE.CARD_REMOVE_PER_SHOP;
   Audio.playBgm('bgm_shop');
 
   let done!: Promise<void>;
@@ -29,7 +30,7 @@ export async function runShop(ctx: GameController): Promise<void> {
       gold: () => gs.data.gold,
       numbersOf: (id) => Combat.previewNumbers(gs, getCard(id)),
       removePrice: () => cardRemovePrice(gs.data.cardRemoveCount),
-      removeUsed: () => removeUsed,
+      removeLeft: () => removeLeft,
 
       onBuy: async (i) => {
         const e = stock.entries[i];
@@ -66,7 +67,7 @@ export async function runShop(ctx: GameController): Promise<void> {
         if (!c || !gs.spendGold(price)) return false;
         gs.removeCard(c.uid);
         gs.data.cardRemoveCount++;
-        removeUsed = true;
+        removeLeft--;
         ctx.save();
         return true;
       },

@@ -21,6 +21,11 @@ import { runBattle } from './BattleController';
 import { runRewards } from './RewardController';
 import type { GameController } from './GameController';
 
+/** 選択肢の文末にある（…）の書き添え（効果の説明）を取り除く */
+function hideEffectHint(label: string): string {
+  return label.replace(/\s*[（(][^）)]*[）)]\s*$/, '') || label;
+}
+
 export async function runEvent(ctx: GameController): Promise<'ok' | 'lost'> {
   const gs = ctx.gs!;
   const ev = pickEvent(gs.data.floor, gs.rng);
@@ -39,7 +44,8 @@ export async function runEvent(ctx: GameController): Promise<'ok' | 'lost'> {
 
   const luk = gs.stats.luk;
   const idx = await ui.msg.choose(ev.choices.map((c, i) => ({
-    label: td('event', ev.id, `choice${i}`, c.label),
+    // 「（HP 20回復）」「（運判定）」のような、選んだ後の効果が分かる書き添えは出さない
+    label: hideEffectHint(td('event', ev.id, `choice${i}`, c.label)),
     sub: c.luckCheck ? t('event.luck', { n: Math.round(luckChance(luk, c.luckCheck) * 100) }) : undefined,
     disabled: c.requireGold !== undefined && gs.data.gold < c.requireGold,
   })));

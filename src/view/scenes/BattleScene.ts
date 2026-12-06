@@ -27,7 +27,7 @@ import { getItem } from '@/data/items';
 import { IMAGES } from '@/data/images';
 import { STATUS_EFFECTS } from '@/data/statusEffects';
 import { t } from '@/i18n';
-import type { Combat, CombatEvent, EnemyInstance, PendingChoice, Ref, StatusMap } from '@/model/Combat';
+import type { Combat, CombatEvent, EnemyInstance, IntentPart, PendingChoice, Ref, StatusMap } from '@/model/Combat';
 import type { StatusId } from '@/model/types';
 import { animate, button, clear, h, img, wait } from '../dom';
 import { ui } from '../ui';
@@ -254,9 +254,8 @@ export class BattleScene {
     attachTooltip(intent, () => {
       const it = this.combat.intentOf(this.combat.enemies[e.index]);
       if (!it) return null;
-      const type = t(`battle.intent.${it.type}` as any);
-      const dmg = it.damage !== undefined ? `\n${it.damage}${(it.hits ?? 1) > 1 ? ` × ${it.hits}` : ''}` : '';
-      return { title: it.name, body: `${type}${dmg}` };
+      const lines = it.parts?.length ? it.parts.map((p) => this.intentPartText(p) + (p.kind === 'status' ? `\n　${statusDesc(p.status!, p.amount ?? 0)}` : '')).join('\n') : t(`battle.intent.${it.type}` as any);
+      return { title: it.name, body: lines };
     });
     // 敵のクリック・ホバー（狙い用）
     el.addEventListener('pointerenter', () => this.setHoverEnemy(e.index));
@@ -326,25 +325,35 @@ export class BattleScene {
     v.intent.classList.add('visible');
     v.intent.dataset.type = it.type;
     v.intent.append(img(IMAGES.intent[it.type]));
+    // 攻撃・防御は、アイコンの右下に大きく数字を出す
     if (it.damage !== undefined) v.intent.append(h('span.intent-num', {}, `${it.damage}${(it.hits ?? 1) > 1 ? `×${it.hits}` : ''}`));
     else {
-      // 防御（硬化など）は、守りの量を数字で見せる
       const blk = it.parts?.find((p) => p.kind === 'block');
       if (blk?.amount !== undefined) v.intent.append(h('span.intent-num.is-block', {}, String(blk.amount)));
     }
-    // 行動名と、何をしてくるかを文字で並べる（アイコンだけだと分かりにくいため）
-    if (it.parts?.length) {
-      const who = (target?: string) => t(target === 'player' ? 'intent.toYou' : target === 'allAllies' ? 'intent.toAllies' : 'intent.toSelf');
-      const chips = it.parts.map((p) => {
-        if (p.kind === 'attack') return h('div.intent-chip.c-attack', {}, (p.hits ?? 1) > 1 ? t('intent.attackHits', { n: p.amount ?? 0, hits: p.hits ?? 1 }) : t('intent.attack', { n: p.amount ?? 0 }));
-        if (p.kind === 'block') return h('div.intent-chip.c-block', {}, t('intent.block', { who: who(p.target), n: p.amount ?? 0 }));
-        if (p.kind === 'heal') return h('div.intent-chip.c-heal', {}, t('intent.heal', { who: who(p.target), n: p.amount ?? 0 }));
-        if (p.kind === 'summon') return h('div.intent-chip.c-summon', {}, t('intent.summon'));
+    // それ以外（状態異常の付与・回復・召喚）は、アイコン＋数字の小さなバッジをアイコンの上に並べる。
+    // 文字での説明（効果の説明つき）は、アイコンにマウスを乗せる／長押しすると出る
+    const others = (it.parts ?? []).filter((p) => p.kind === 'status' || p.kind === 'heal' || p.kind === 'summon');
+    if (others.length) {
+      const badge = (cls: string, mark: string | HTMLElement, n?: number) => h(`div.intent-badge.${cls}`, {}, [mark, n === undefined ? null : String(n)]);
+      const badges = others.map((p) => {
+        if (p.kind === 'heal') return badge('c-heal', '♥', p.amount ?? 0);
+        if (p.kind === 'summon') return badge('c-summon', '✦');
         const def = STATUS_EFFECTS[p.status!];
-        return h(`div.intent-chip.c-${def.polarity}`, {}, [img(def.icon), t('intent.status', { who: who(p.target), name: statusName(p.status!), n: p.amount ?? 0 })]);
+        return badge(`c-${def.polarity}`, img(def.icon), p.amount ?? 0);
       });
-      v.intent.append(h('div.intent-detail', {}, [h('div.intent-name', {}, it.name), ...chips]));
+      v.intent.append(h('div.intent-badges', {}, badges));
     }
+  }
+
+  /** 敵の行動の1つ分を、文字で説明する（ツールチップ用） */
+  private intentPartText(p: IntentPart): string {
+    const who = (target?: string) => t(target === 'player' ? 'intent.toYou' : target === 'allAllies' ? 'intent.toAllies' : 'intent.toSelf');
+    if (p.kind === 'attack') return (p.hits ?? 1) > 1 ? t('intent.attackHits', { n: p.amount ?? 0, hits: p.hits ?? 1 }) : t('intent.attack', { n: p.amount ?? 0 });
+    if (p.kind === 'block') return t('intent.block', { who: who(p.target), n: p.amount ?? 0 });
+    if (p.kind === 'heal') return t('intent.heal', { who: who(p.target), n: p.amount ?? 0 });
+    if (p.kind === 'summon') return t('intent.summon');
+    return t('intent.status', { who: who(p.target), name: statusName(p.status!), n: p.amount ?? 0 });
   }
 
   // =========================================================
