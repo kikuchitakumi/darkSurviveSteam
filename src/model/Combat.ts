@@ -839,7 +839,8 @@ export class Combat {
       delete e.statuses.stun;
       this.emit({ t: 'stunned', index: e.index });
       this.emit({ t: 'status', target: ref, status: 'stun', delta: -1, total: 0 });
-      this.addStatus(ref, 'stunResist', 2);
+      // 付与したそのターンの終わりにも1減るので、実際に2ターン効かせるために3を付ける
+      this.addStatus(ref, 'stunResist', 3);
       return;
     }
     const a = e.nextAction;

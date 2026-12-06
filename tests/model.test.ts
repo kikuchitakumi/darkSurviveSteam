@@ -321,6 +321,25 @@ describe('戦闘：新カードの効果', () => {
     expect(gs.hp).toBe(hp);
     expect(c.enemies[0].statuses.stunResist).toBeGreaterThan(0);
   });
+
+  it('封印耐性は、封印された次のプレイヤーターンから2ターンのあいだ封印を防ぐ', () => {
+    const { c } = setup(fill('scheme'), ['rusted_sentry']);
+    c.enemies[0].hp = c.enemies[0].maxHp = 999;
+    const stunNow = () => {
+      c.hand.length = 0;
+      c.hand.push({ uid: 'x', cardId: 'scheme' } as any);
+      c.player.ap = 3;
+      c.playCard('x', 0);
+      return (c.enemies[0].statuses.stun ?? 0) > 0;
+    };
+    expect(stunNow()).toBe(true);
+    c.endTurn();
+    expect(stunNow()).toBe(false); // 1ターン目：耐性
+    c.endTurn();
+    expect(stunNow()).toBe(false); // 2ターン目：耐性
+    c.endTurn();
+    expect(stunNow()).toBe(true); // 3ターン目：また効く
+  });
 });
 
 describe('塔の構成', () => {
