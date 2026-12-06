@@ -18,6 +18,7 @@ let pending = false;
 let onTitle = false;
 let beforeReload: () => void = () => {};
 let banner: HTMLElement | null = null;
+let dismissed = false;
 
 function reload(): void {
   try {
@@ -29,10 +30,12 @@ function reload(): void {
 }
 
 function showBanner(): void {
-  if (banner) return;
+  if (banner || dismissed) return;
   banner = h('div.update-banner', {}, [
     h('span', {}, t('update.available')),
     h('button.update-btn', { type: 'button', onclick: reload }, t('update.now')),
+    // ×で閉じられる（次の新しい版が出るまで、もう出さない）
+    h('button.update-close', { type: 'button', 'aria-label': t('common.close'), onclick: () => { banner?.remove(); dismissed = true; } }, '×'),
   ]);
   document.body.append(banner);
 }
