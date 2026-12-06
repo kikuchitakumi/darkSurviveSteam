@@ -336,6 +336,8 @@ export interface EventDef {
   text: string[];
   /** 本文の各ページを話す人の名前（text と同じ並び。null や省略は地の文） */
   names?: (string | null)[];
+  /** 本文のページごとの演出（ページ番号 → 画面揺れ／閃光／心音）。衝撃の場面用 */
+  pageFx?: Record<number, 'shake' | 'flash' | 'beat'>;
   /** この間だけ流すBGM（任意。終わると塔のBGMに戻る） */
   bgm?: string;
   /** 背景画像 */

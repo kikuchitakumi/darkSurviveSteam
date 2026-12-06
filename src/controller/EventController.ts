@@ -17,6 +17,7 @@ import { pickEvent } from '@/model/FloorGenerator';
 import type { EventDef } from '@/model/types';
 import { applyOutcomes, luckChance } from '@/model/Outcomes';
 import { ui } from '@/view/ui';
+import { animate, h } from '@/view/dom';
 import { showObjectScene } from '@/view/scenes/ObjectScene';
 import { cardName, itemName, keyName } from '@/view/text';
 import { openStatusPanel } from '@/view/panels/StatusPanel';
@@ -31,6 +32,22 @@ import type { GameController } from './GameController';
 /** 選択肢の文末にある（…）の書き添え（効果の説明）を取り除く */
 function hideEffectHint(label: string): string {
   return label.replace(/\s*[（(][^）)]*[）)]\s*$/, '') || label;
+}
+
+/** 物語の衝撃の場面の演出 */
+async function pageFx(kind: 'shake' | 'flash' | 'beat'): Promise<void> {
+  if (kind === 'beat') {
+    Audio.play('se_heartbeat');
+    return;
+  }
+  Audio.play(kind === 'flash' ? 'se_crit' : 'se_hit');
+  ui.fx.shake(kind === 'shake' ? 1.2 : 0.6, 500);
+  if (kind === 'flash') {
+    const el = h('div', { style: { position: 'absolute', inset: '0', background: '#fff', pointerEvents: 'none' } });
+    ui.stage.fxLayer.append(el);
+    await animate(el, [{ opacity: 0.95 }, { opacity: 0 }], { duration: 900 });
+    el.remove();
+  }
 }
 
 /** forced を渡すと、そのイベントを起こす（物語イベント用）。省略時はランダム */
@@ -50,7 +67,11 @@ export async function runEvent(ctx: GameController, forced?: EventDef): Promise<
 
   // 会話専用のBGM（任意）
   if (ev.bgm) void Audio.playBgm(ev.bgm as any);
-  for (const [i, page] of ev.text.entries()) await ui.msg.say(td('event', ev.id, `text${i}`, page), { name: ev.names?.[i] ?? undefined });
+  for (const [i, page] of ev.text.entries()) {
+    const fx = ev.pageFx?.[i];
+    if (fx) void pageFx(fx);
+    await ui.msg.say(td('event', ev.id, `text${i}`, page), { name: ev.names?.[i] ?? undefined });
+  }
 
   const luk = gs.stats.luk;
   // 物語の記録・加護で、出す選択肢を絞る

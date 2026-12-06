@@ -79,6 +79,8 @@ export type CombatEvent =
   | { t: 'junk'; count: number }
   /** フローラがカードを使った */
   | { t: 'floraAct'; cardId: string }
+  /** 仲間ヴァイスが斬りかかった */
+  | { t: 'viceAct'; target: number }
   /** フローラが手札の1枚の数字を倍にした */
   | { t: 'floraDouble'; uid: string }
   | { t: 'intents' }
@@ -343,6 +345,9 @@ export class Combat {
     this.hand = [];
     if (uids.length) this.emit({ t: 'discardHand', uids });
     this.endOfTurnStatuses({ side: 'player' });
+    if (this.checkEnd()) return;
+    // 仲間ヴァイス：ターンの終わりに、一番弱った敵へ斬りかかる
+    this.viceStrike();
     if (this.checkEnd()) return;
     // 「このターン受けたダメージ（報復）」は、ここから次のプレイヤーターン中までを数える
     this.damageTakenTurn = 0;
@@ -923,6 +928,25 @@ export class Combat {
     }
     this.gs.changed();
     return true;
+  }
+
+  /** 仲間ヴァイスがいるか（70階で仲間になり、80階でモノリスに返すと去る） */
+  get viceActive(): boolean {
+    return this.gs.getFlag('ally_vice') > 0;
+  }
+
+  /** ヴァイスの一撃のダメージ（階数と攻撃力で伸びる） */
+  get viceDamage(): number {
+    return Math.round(6 + this.floor * 0.4 + this.gs.stats.atk * 0.5);
+  }
+
+  private viceStrike(): void {
+    if (!this.viceActive) return;
+    const alive = this.aliveEnemies;
+    if (!alive.length) return;
+    const t = alive.reduce((a, b) => (b.hp < a.hp ? b : a));
+    this.emit({ t: 'viceAct', target: t.index });
+    this.dealDamage({ side: 'enemy', index: t.index }, this.viceDamage, false, 'item');
   }
 
   /** フローラが倍にできる手札（効果のあるカード） */

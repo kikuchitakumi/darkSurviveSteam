@@ -1255,6 +1255,14 @@ ${t('status.turnsLeft', { n: turns })}` : '') }));
         icon.remove();
         break;
       }
+      case 'viceAct': {
+        Audio.play('se_slash');
+        const p = { x: this.enemyX(ev.target), y: ENEMY_FOOT_Y - 200 };
+        fx.floatText(p.x, p.y - 140, '⚔ ヴァイス', 'float-buff');
+        fx.slash(p.x, p.y);
+        await wait(350);
+        break;
+      }
       case 'floraDouble': {
         Audio.play('se_buff');
         const el = this.cardEls.get(ev.uid);

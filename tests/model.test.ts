@@ -633,3 +633,27 @@ describe('仲間フローラ', () => {
     expect(gs.data.floor).toBe(19);
   });
 });
+
+describe('仲間ヴァイス（70階）', () => {
+  it('仲間の間、ターン終了時に一番弱った敵へ斬りかかる', () => {
+    const gs = newGame(baseStats, ['issen']);
+    gs.setFlag('ally_vice', 1);
+    const c = new Combat(gs, ['crawler', 'crawler'], 'normal', 70, new Random(4));
+    c.start();
+    c.enemies[1].hp = 5;
+    const before = c.enemies[0].hp;
+    c.endTurn();
+    const ev = c.takeEvents();
+    expect(ev.some((e) => e.t === 'viceAct' && e.target === 1)).toBe(true);
+    expect(c.enemies[1].dead).toBe(true);
+    expect(c.enemies[0].hp).toBe(before);
+  });
+  it('去った後は攻撃しない', () => {
+    const gs = newGame(baseStats, ['issen']);
+    gs.setFlag('ally_vice', 0);
+    const c = new Combat(gs, ['crawler'], 'normal', 70, new Random(4));
+    c.start();
+    c.endTurn();
+    expect(c.takeEvents().some((e) => e.t === 'viceAct')).toBe(false);
+  });
+});
