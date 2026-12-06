@@ -58,6 +58,14 @@ import { openFloraMenu } from '@/view/panels/FloraPanel';
 import { LITE_MODE } from '@/core/device';
 import { shardsForRun, skillBonus } from '@/data/skillTree';
 
+/** 90階以降、戦闘の扉は「かつてのボス」の気配になる */
+function echoDoor(floor: number, r: RouteType): { label: string; sub: string } | null {
+  if (floor < BALANCE.ECHO_BOSS_FLOOR || floor % BALANCE.BOSS_INTERVAL === 0) return null;
+  if (r === 'battle') return { label: '残響', sub: 'かつて倒したボスの気配がする……。' };
+  if (r === 'elite') return { label: '残響（危険）', sub: '倒したはずの主が、こちらを見ている……。' };
+  return null;
+}
+
 type RouteResult = 'ok' | 'lost' | 'clear';
 
 /** アイテム説明の {heal} に入れる回復量 */
@@ -382,8 +390,8 @@ export class GameController {
           x: xs[i],
           y: 690,
           height: r === 'boss' ? 540 : 460,
-          label: dark ? t('candle.hiddenDoor') : ROUTE_VISUALS[r].label,
-          sub: dark ? '' : ROUTE_VISUALS[r].description,
+          label: dark ? t('candle.hiddenDoor') : echoDoor(floor, r)?.label ?? ROUTE_VISUALS[r].label,
+          sub: dark ? '' : echoDoor(floor, r)?.sub ?? ROUTE_VISUALS[r].description,
           clickable: true,
           cls: dark ? 'route-shadowed' : `route-${r}`,
         })),

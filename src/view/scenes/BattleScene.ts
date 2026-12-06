@@ -256,11 +256,11 @@ export class BattleScene {
       // 体に重ならないよう、頭の横（右側）に出す
       intent.style.left = `calc(50% + ${Math.round(height * 0.62)}px)`;
     }
-    const el = h(`div.enemy.enemy-${e.def.kind}`, { dataset: { index: String(e.index) } }, [
+    const el = h(`div.enemy.enemy-${e.def.kind}${this.combat.isEcho(e) ? '.echo' : ''}`, { dataset: { index: String(e.index) } }, [
       h('div.enemy-shadow'),
       intent,
       sprite,
-      h('div.enemy-info', {}, [h('div.enemy-name', {}, enemyName(e.def)), h('div.enemy-hp', {}, [block, h('div.bar.bar-enemy', {}, [hpLag, hpFill, hpText])]), statuses]),
+      h('div.enemy-info', {}, [h('div.enemy-name', {}, this.combat.isEcho(e) ? `残響・${enemyName(e.def)}` : enemyName(e.def)), h('div.enemy-hp', {}, [block, h('div.bar.bar-enemy', {}, [hpLag, hpFill, hpText])]), statuses]),
     ]);
     el.style.left = `${this.enemyX(e.index)}px`;
     el.style.top = `${ENEMY_FOOT_Y}px`;
@@ -290,8 +290,15 @@ export class BattleScene {
   }
 
   /** 敵の登場演出（戦闘開始時） */
-  async introEnemies(kind: 'normal' | 'elite' | 'boss', bossName?: string): Promise<void> {
+  async introEnemies(kind: 'normal' | 'elite' | 'boss', bossName?: string, echoNames?: string[]): Promise<void> {
     this.busy = true;
+    // 90階以降：かつて倒したボスたちが、亡霊となって立ちはだかる
+    if (echoNames?.length) {
+      Audio.play('se_heartbeat');
+      await wait(300);
+      ui.fx.shake(1, 500);
+      await ui.fx.banner('かつてのボス', { sub: echoNames.join('・'), cls: 'banner-echo', hold: 1100 });
+    }
     const views = Array.from(this.enemyViews.values());
     views.forEach((v) => (v.el.style.opacity = '0'));
     if (kind === 'boss') {

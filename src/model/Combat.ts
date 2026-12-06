@@ -449,6 +449,11 @@ export class Combat {
   }
 
   /** 敵の意図（頭上に表示する情報） */
+  /** 90階以降の道中に現れる「かつてのボス」（残響）か */
+  isEcho(e: EnemyInstance): boolean {
+    return this.floor >= BALANCE.ECHO_BOSS_FLOOR && this.kind !== 'boss' && e.def.kind === 'boss';
+  }
+
   /**
    * 敵の行動が、ろうそくの影に隠れているか。
    * ろうそくが半分を下回ると、敵ごと・ターンごとに一定の確率で隠れる（同じターンの間は変わらない）

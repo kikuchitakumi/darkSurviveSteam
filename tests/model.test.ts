@@ -689,3 +689,16 @@ describe('80階の代償', () => {
     expect(Object.values(gs.data.baseStats).includes(0)).toBe(true);
   });
 });
+
+describe('90階の残響（かつてのボス）', () => {
+  it('90階の物語があり、90階以降の道中の敵は残響として弱めに出る', () => {
+    expect(STORY_BEATS.some((b) => b.floor === 90 && b.eventId === 'story_echoes')).toBe(true);
+    expect(getEvent('story_echoes').pageFx).toBeDefined();
+    const gs = newGame(baseStats, ['issen']);
+    const ids = generateEncounter(93, 'normal', new Random(8));
+    const c = new Combat(gs, ids, 'normal', 93, new Random(8));
+    expect(c.enemies.every((e) => c.isEcho(e))).toBe(true);
+    const boss = new Combat(gs, ['boss_tower_heart'], 'boss', 90, new Random(8));
+    expect(boss.isEcho(boss.enemies[0])).toBe(false);
+  });
+});

@@ -277,3 +277,9 @@
 .intent.shadowed img, .intent.shadowed .intent-row { display: none; }
 .intent-shadow { font-size: 64px; color: #8a7aa8; text-shadow: 0 0 14px #000, 0 0 30px #3a2a5a; animation: shadowPulse 2.4s ease-in-out infinite; }
 @keyframes shadowPulse { 50% { opacity: .45; } }
+
+/* 90階以降：かつてのボス（残響）は、青白く揺らぐ亡霊として現れる */
+.enemy.echo .enemy-sprite img { filter: grayscale(0.7) brightness(0.9) sepia(0.4) hue-rotate(170deg) drop-shadow(0 0 14px rgba(120, 180, 255, 0.8)); opacity: 0.88; animation: echoFlicker 2.6s ease-in-out infinite; }
+.enemy.echo .enemy-name { color: #9fd0ff; text-shadow: 0 0 8px rgba(120, 180, 255, 0.8); }
+@keyframes echoFlicker { 0%, 100% { opacity: 0.88; } 45% { opacity: 0.6; } 50% { opacity: 0.95; } 55% { opacity: 0.65; } }
+.banner-echo { color: #b9dcff; text-shadow: 0 0 24px rgba(120, 180, 255, 0.9); }

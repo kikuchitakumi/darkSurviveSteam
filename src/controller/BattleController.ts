@@ -9,7 +9,7 @@
 //  4. 勝敗が決まったら結果を返す
 // =============================================================
 import { Audio } from '@/core/AudioManager';
-import { zoneOfFloor } from '@/config/balance';
+import { BALANCE, zoneOfFloor } from '@/config/balance';
 import { BOSS_BGM, fightBgm } from '@/data/audio';
 import { getZone } from '@/data/floors';
 import { getItem } from '@/data/items';
@@ -34,7 +34,9 @@ export async function runBattle(ctx: GameController, kind: BattleKind, enemyIds?
   const zone = getZone(zoneOfFloor(floor));
 
   const bossId = ids.find((id) => BOSS_BGM[id]);
-  Audio.playBgm(kind === 'boss' ? (bossId && BOSS_BGM[bossId]) || 'bgm_boss' : fightBgm(floor, kind), 0.6);
+  // 90階以降の「かつてのボス」との戦いは、そのボス自身の曲が流れる
+  const echoBgm = floor >= BALANCE.ECHO_BOSS_FLOOR && kind !== 'boss' ? BOSS_BGM[ids[0]] : undefined;
+  Audio.playBgm(echoBgm ?? (kind === 'boss' ? (bossId && BOSS_BGM[bossId]) || 'bgm_boss' : fightBgm(floor, kind)), 0.6);
   Audio.play('se_door');
 
   let scene!: BattleScene;
@@ -46,7 +48,8 @@ export async function runBattle(ctx: GameController, kind: BattleKind, enemyIds?
     });
   });
   const boss = combat.enemies.find((e) => e.def.kind === 'boss');
-  await scene.introEnemies(kind, boss ? enemyName(boss.def) : undefined);
+  const echoes = combat.enemies.filter((e) => combat.isEcho(e));
+  await scene.introEnemies(kind, boss ? enemyName(boss.def) : undefined, echoes.length ? echoes.map((e) => enemyName(e.def)) : undefined);
   if (gs.data.stats.battlesWon === 0 && floor <= 3) ui.toast(t('hint.battle').replace('\n', ' '), 'info');
 
   combat.start();
