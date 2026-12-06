@@ -149,14 +149,19 @@ export class GameState {
     return s;
   }
 
-  /** 装備・塔の加護による補正値だけを返す（画面表示用） */
+  /** 装備による補正値だけを返す（画面表示用） */
   equipBonus(stat: StatKey): number {
     let b = 0;
     for (const slot of ['weapon', 'armor', 'accessory'] as EquipSlot[]) {
       const id = this.data.equipment[slot];
       if (id) b += getEquipment(id).stats[stat] ?? 0;
     }
-    // 塔の加護の補正も含める
+    return b;
+  }
+
+  /** 塔の加護による補正値だけを返す（画面表示用） */
+  boonBonus(stat: StatKey): number {
+    let b = 0;
     for (const id of this.data.boons ?? []) b += getBoon(id).stats?.[stat] ?? 0;
     return b;
   }

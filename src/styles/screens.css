@@ -391,3 +391,6 @@
 .outcome-row.good { color: #ffe08a; }
 .outcome-row.bad { color: #ff7a6a; }
 .outcome-mark { font-size: 34px; }
+
+.stat-boon { color: #ffd98a; font-size: 22px; font-weight: 800; }
+.stat-boon.neg { color: #ff8a7a; }
