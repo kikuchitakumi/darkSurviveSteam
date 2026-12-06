@@ -34,6 +34,8 @@ export function openStatusPanel(gs: GameState, opts: { levelUp?: number[] } = {}
       ]));
     }
     body.append(h('div.points-left', {}, t('level.points', { n: left() })));
+    // ポイントを使わずに閉じた時にどうなるかを明記する（持ち越されるので、あとで振れる）
+    if (gs.data.statPoints > 0) body.append(h('div.points-hint', {}, t('level.keepHint')));
 
     // ---- ステータス一覧 ----
     const rows = h('div.stat-rows');

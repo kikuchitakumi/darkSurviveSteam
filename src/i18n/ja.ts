@@ -171,6 +171,7 @@ export const ja = {
   'level.up': 'LEVEL UP!',
   'level.reached': 'レベル {n} になった！',
   'level.points': 'ステータスポイント：{n}',
+  'level.keepHint': 'ポイントは今すぐ使わなくてもよい。振らずに「決定」しても、残りは消えずに持ち越され、画面のステータスボタンからいつでも振れる。',
   'level.bonus': '10レベルボーナス +5！',
   'level.allocate': 'ステータスを割り振る',
   'level.confirm': '決定',

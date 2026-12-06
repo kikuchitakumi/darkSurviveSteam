@@ -138,6 +138,7 @@ export const en: Partial<Record<I18nKey, string>> & Record<string, string> = {
   'level.allocate': 'Allocate stats',
   'level.confirm': 'Confirm',
   'level.later': 'Later',
+  'level.keepHint': 'You do not have to spend points now. Pressing Confirm without spending keeps them, and you can spend them any time from the Status button.',
   'level.reset': 'Reset',
 
   'shop.title': 'Merchant',

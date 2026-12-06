@@ -377,3 +377,5 @@
 .item-menu-icon { width: 150px; height: 150px; object-fit: contain; filter: drop-shadow(0 6px 12px #000); }
 .item-menu-desc { font-size: 26px; text-align: center; }
 .item-menu-note { font-size: 20px; color: #ff8b8b; }
+
+.points-hint { margin: -4px 0 10px; font-size: 14px; line-height: 1.5; text-align: center; color: var(--c-text-dim, #b9a98a); }
