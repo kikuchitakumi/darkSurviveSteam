@@ -215,7 +215,11 @@ export type EnemyEffect =
   | { kind: 'block'; amount: number; target?: 'self' | 'allAllies' }
   | { kind: 'status'; status: StatusId; amount: number; target: 'player' | 'self' | 'allAllies' }
   | { kind: 'heal'; amount: number; target?: 'self' | 'allAllies' }
-  | { kind: 'summon'; enemyId: string };
+  | { kind: 'summon'; enemyId: string }
+  /** プレイヤーの捨て札に、役に立たないカード（傷跡など）を混ぜる。戦闘が終わると消える */
+  | { kind: 'junk'; cardId: string; count: number }
+  /** 次のプレイヤーターンのAPを減らす */
+  | { kind: 'drainAp'; amount: number };
 
 export interface EnemyActionDef {
   id: string;
@@ -225,6 +229,20 @@ export interface EnemyActionDef {
   effects: EnemyEffect[];
   /** pattern = 'random' の時の重み */
   weight?: number;
+}
+
+/** ボスの第2形態（HP が一定以下になると、行動が入れ替わる） */
+export interface EnemyEnrage {
+  /** HP の割合がこれ以下になると発動（例: 0.5） */
+  hpBelow: number;
+  /** 発動時に画面に出す名前 */
+  name: string;
+  /** 発動後の行動（発動後は、こちらの行動を順番に繰り返す） */
+  actions: EnemyActionDef[];
+  /** 発動時に自分が得る状態 */
+  statuses?: { status: StatusId; amount: number }[];
+  /** 発動時に回復するHPの割合（0～1） */
+  healPercent?: number;
 }
 
 export interface EnemyDef {
@@ -245,6 +263,8 @@ export interface EnemyDef {
   startStatus?: { status: StatusId; amount: number }[];
   /** 封印を無効化する */
   stunImmune?: boolean;
+  /** ボスの第2形態（任意） */
+  enrage?: EnemyEnrage;
   image: string;
   /** 画面上の表示サイズ倍率（1 = 標準） */
   scale?: number;

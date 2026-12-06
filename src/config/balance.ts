@@ -100,6 +100,13 @@ export const BALANCE = {
    */
   ELITE_HP_MULTIPLIER: 2.0,
   ELITE_DMG_MULTIPLIER: 1.5,
+  /** ボス戦のボスは、HP・攻撃が通常の階数倍率に加えてこれだけ強い */
+  BOSS_HP_MULTIPLIER: 2.0,
+  BOSS_DMG_MULTIPLIER: 1.2,
+  /** この階から、道中の敵が全員「かつてのボス」になる */
+  ECHO_BOSS_FLOOR: 90,
+  /** 90階台に出る「かつてのボス」（ボス戦以外）のHP倍率 */
+  ECHO_BOSS_HP_MULTIPLIER: 0.45,
   /** 敵の最大数 */
   MAX_ENEMIES: 3,
 

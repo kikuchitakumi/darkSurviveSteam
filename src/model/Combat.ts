@@ -48,6 +48,8 @@ export interface EnemyInstance {
   nextAction: EnemyActionDef | null;
   cycleIndex: number;
   lastActionId: string | null;
+  /** 第2形態になっているか */
+  enraged?: boolean;
 }
 
 /** 戦闘で起きた出来事（View がこれを順番に演出する） */
@@ -72,6 +74,8 @@ export type CombatEvent =
   | { t: 'stunned'; index: number }
   | { t: 'death'; target: Ref }
   | { t: 'summon'; index: number }
+  /** 捨て札に役に立たないカードが混ぜられた */
+  | { t: 'junk'; count: number }
   | { t: 'intents' }
   | { t: 'victory' }
   | { t: 'defeat' };
@@ -91,7 +95,7 @@ export interface PendingChoice {
 /** 敵の意図の表示用情報 */
 /** 敵の次の行動の中身（頭上の詳しい表示用） */
 export interface IntentPart {
-  kind: 'attack' | 'block' | 'status' | 'heal' | 'summon';
+  kind: 'attack' | 'block' | 'status' | 'heal' | 'summon' | 'junk' | 'drainAp';
   amount?: number;
   hits?: number;
   status?: StatusId;
@@ -138,6 +142,8 @@ export class Combat {
   maxApBonus = 0;
   /** X コストのカードを使った時の X（残りAP） */
   currentX = 0;
+  /** 次のプレイヤーターンのAPから引く量（敵の行動による） */
+  apPenalty = 0;
   /** この戦闘中のコスト軽減（選択）：カードの uid → 下げる量 */
   costMods = new Map<string, number>();
 
@@ -166,8 +172,12 @@ export class Combat {
   /** 敵インスタンスを作る（階数・強敵補正を掛ける） */
   private createEnemy(id: string, index: number): EnemyInstance {
     const def = getEnemy(id);
-    const hpMult = enemyHpScale(this.floor) * (this.kind === 'elite' ? BALANCE.ELITE_HP_MULTIPLIER : 1);
-    const dmgMult = enemyDmgScale(this.floor) * (this.kind === 'elite' ? BALANCE.ELITE_DMG_MULTIPLIER : 1);
+    // ボスは、ボス戦では強く、ボス以外の戦闘（90階台の「かつてのボス」）では弱めに出る
+    const isBoss = def.kind === 'boss';
+    const bossHp = !isBoss ? 1 : this.kind === 'boss' ? BALANCE.BOSS_HP_MULTIPLIER : BALANCE.ECHO_BOSS_HP_MULTIPLIER;
+    const bossDmg = isBoss && this.kind === 'boss' ? BALANCE.BOSS_DMG_MULTIPLIER : 1;
+    const hpMult = enemyHpScale(this.floor) * (this.kind === 'elite' ? BALANCE.ELITE_HP_MULTIPLIER : 1) * bossHp;
+    const dmgMult = enemyDmgScale(this.floor) * (this.kind === 'elite' ? BALANCE.ELITE_DMG_MULTIPLIER : 1) * bossDmg;
     // 同じ敵が並んだ時に見分けやすいよう、HP を少しだけばらつかせる
     const hp = Math.max(1, Math.round(def.hp * hpMult * (0.92 + this.rng.next() * 0.16)));
     return {
@@ -441,6 +451,8 @@ export class Combat {
       if (x.kind === 'attack') return Array.from({ length: x.hits ?? 1 }, () => ({ kind: 'attack' as const, amount: this.calcEnemyDamage(e, x.amount), hits: 1 }));
       if (x.kind === 'status') return [{ kind: 'status', status: x.status, amount: x.amount, target: x.target }];
       if (x.kind === 'summon') return [{ kind: 'summon' }];
+      if (x.kind === 'junk') return [{ kind: 'junk', amount: x.count }];
+      if (x.kind === 'drainAp') return [{ kind: 'drainAp', amount: x.amount }];
       return [{ kind: x.kind, amount: x.amount, target: x.target }];
     });
     const attacks = parts.filter((p) => p.kind === 'attack');
@@ -845,7 +857,8 @@ export class Combat {
     }
     // 不屈の守勢：毎ターン 防御力×N のシールド
     if ((st.fortify ?? 0) > 0) this.gainBlock({ side: 'player' }, this.calcPlayerBlock({ amount: 0, scale: 'def', mult: st.fortify! }));
-    this.player.ap = this.player.maxAp;
+    this.player.ap = Math.max(1, this.player.maxAp - this.apPenalty);
+    this.apPenalty = 0;
     this.emit({ t: 'ap', value: this.player.ap, max: this.player.maxAp });
     this.drawCards(BALANCE.HAND_DRAW);
   }
@@ -854,7 +867,8 @@ export class Combat {
   private decideIntents(): void {
     for (const e of this.enemies) {
       if (e.dead) continue;
-      const acts = e.def.actions;
+      this.checkEnrage(e);
+      const acts = e.enraged && e.def.enrage ? e.def.enrage.actions : e.def.actions;
       let a: EnemyActionDef;
       if (e.def.pattern === 'cycle') {
         a = acts[e.cycleIndex % acts.length];
@@ -868,6 +882,26 @@ export class Combat {
     }
     this.emit({ t: 'intents' });
   }
+
+  /** ボスの第2形態：HP が一定以下になったら、行動を入れ替える */
+  private checkEnrage(e: EnemyInstance): void {
+    const en = e.def.enrage;
+    if (!en || e.enraged || e.hp > e.maxHp * en.hpBelow) return;
+    e.enraged = true;
+    e.cycleIndex = 0;
+    const ref: Ref = { side: 'enemy', index: e.index };
+    this.emit({ t: 'enemyAction', index: e.index, name: en.name, intent: 'special' });
+    for (const s of en.statuses ?? []) this.addStatus(ref, s.status, s.amount);
+    if (en.healPercent) this.healTarget(ref, Math.round(e.maxHp * en.healPercent));
+    delete e.statuses.stun;
+  }
+
+  /** 捨て札に、役に立たないカードを混ぜる（デッキ本体には入らない） */
+  private addJunk(cardId: string, count: number): void {
+    for (let i = 0; i < count; i++) this.discardPile.push({ uid: `junk${this.junkSeq++}`, cardId });
+    this.emit({ t: 'junk', count });
+  }
+  private junkSeq = 0;
 
   /** 敵1体の行動 */
   private enemyAct(e: EnemyInstance): void {
@@ -926,6 +960,12 @@ export class Combat {
         }
         case 'summon':
           this.summon(eff.enemyId);
+          break;
+        case 'junk':
+          this.addJunk(eff.cardId, eff.count);
+          break;
+        case 'drainAp':
+          this.apPenalty += eff.amount;
           break;
       }
       if (this.checkEnd()) return;

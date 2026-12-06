@@ -94,5 +94,6 @@ export const BOSS_BGM: Partial<Record<string, BgmKey>> = {
   boss_iron_executioner: 'bgm_boss_brains', // 70F
   boss_abyss_priest: 'bgm_boss_queens2', // 80F
   boss_tower_heart: 'bgm_boss', // 90F
-  boss_dawn_devourer: 'bgm_boss_final', // 100F 最終ボス
+  boss_flora: 'bgm_boss_final', // 100F 最終ボス
+  boss_dawn_devourer: 'bgm_boss_final', // 90階台の「かつてのボス」
 };

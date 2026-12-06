@@ -535,3 +535,38 @@ describe('ろうそく', () => {
     expect(rollShop(20, new Random(5)).entries.some((e) => e.id === 'candle') || rollShop(20, new Random(5)).dark).toBe(true);
   });
 });
+
+describe('ボス強化', () => {
+  it('全ボス階のボスがおり、ボス戦のボスは通常より強い', () => {
+    for (let f = 10; f <= 100; f += 10) expect(generateEncounter(f, 'boss', new Random(1)).length).toBe(1);
+    expect(generateEncounter(100, 'boss', new Random(1))[0]).toBe('boss_flora');
+    const gs = newGame(baseStats, ['strike']);
+    const boss = new Combat(gs, ['boss_flesh_warden'], 'boss', 10, new Random(1));
+    const echo = new Combat(gs, ['boss_flesh_warden'], 'normal', 10, new Random(1));
+    expect(boss.enemies[0].maxHp).toBeGreaterThan(echo.enemies[0].maxHp * 3);
+  });
+  it('90階台の道中の敵は、かつてのボスになる', () => {
+    const ids = generateEncounter(95, 'normal', new Random(2));
+    for (const id of ids) expect(ENEMIES.find((e) => e.id === id)!.kind).toBe('boss');
+  });
+  it('HPが半分を切るとボスが激昂し、行動が入れ替わる', () => {
+    const gs = newGame(baseStats, ['strike']);
+    const c = new Combat(gs, ['boss_flesh_warden'], 'boss', 10, new Random(1));
+    c.start();
+    const e = c.enemies[0];
+    e.hp = Math.floor(e.maxHp * 0.4);
+    c.endTurn();
+    expect(e.enraged).toBe(true);
+    expect(e.def.enrage!.actions.some((a) => a.id === e.nextAction?.id)).toBe(true);
+  });
+  it('傷跡カードは捨て札に混ざり、AP吸収は次のターンのAPを減らす', () => {
+    const gs = newGame(baseStats, ['strike']);
+    const c = new Combat(gs, ['boss_stitched_nurse'], 'boss', 20, new Random(1));
+    c.start();
+    (c as any).addJunk('wound', 2);
+    expect(c.discardPile.filter((x) => x.cardId === 'wound').length).toBe(2);
+    c.apPenalty = 1;
+    c.endTurn();
+    expect(c.player.ap).toBe(Math.max(1, c.player.maxAp - 1));
+  });
+});

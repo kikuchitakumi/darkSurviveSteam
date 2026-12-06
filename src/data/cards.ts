@@ -36,6 +36,11 @@ function card(c: CardInput): CardDef {
 
 export const CARDS: CardDef[] = [
   // =========================================================
+  // 敵の行動で捨て札に混ぜられるカード（報酬・ショップには出ない。戦闘が終わると消える）
+  // =========================================================
+  card({ id: 'wound', name: '傷跡', description: '何も起こらない。使うと廃棄される。', type: 'support', rarity: 'basic', cost: 1, target: 'self', effects: [], exhaust: true, pools: [], price: 0, weight: 0 }),
+  card({ id: 'shackle', name: '枷', description: '何も起こらない。使うと廃棄される。', type: 'support', rarity: 'basic', cost: 2, target: 'self', effects: [], exhaust: true, pools: [], price: 0, weight: 0 }),
+  // =========================================================
   // 防御
   // =========================================================
   card({ id: 'block', name: 'ブロック', description: '防御力×1（{block}）のシールドを得る。', type: 'defense', rarity: 'basic', cost: 1, target: 'self', starterCount: 3,

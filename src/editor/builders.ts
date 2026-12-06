@@ -123,7 +123,7 @@ export function cardEffectsBuilder(ctx: FormCtx, effects: Effect[]): HTMLElement
 // -------------------------------------------------------------
 // 敵の行動
 // -------------------------------------------------------------
-const ENEMY_EFFECT_LABEL: Record<EnemyEffect['kind'], string> = { attack: '攻撃', block: 'シールド', status: '状態を付与', heal: '回復', summon: '仲間を呼ぶ' };
+const ENEMY_EFFECT_LABEL: Record<EnemyEffect['kind'], string> = { attack: '攻撃', block: 'シールド', status: '状態を付与', heal: '回復', summon: '仲間を呼ぶ', junk: '傷跡カードを混ぜる', drainAp: '次のターンのAPを減らす' };
 
 function enemyEffectRow(ctx: FormCtx, e: any): HTMLElement {
   const parts: HTMLElement[] = [field('種類', select(ctx, e, 'kind', Object.entries(ENEMY_EFFECT_LABEL) as [string, string][], { rerender: true }))];
@@ -144,6 +144,15 @@ function enemyEffectRow(ctx: FormCtx, e: any): HTMLElement {
   if (e.kind === 'summon') {
     if (!e.enemyId) e.enemyId = ENEMIES[0]?.id;
     parts.push(field('呼ぶ敵', select(ctx, e, 'enemyId', ENEMIES.map((x) => [x.id, `${x.name}（${x.id}）`] as [string, string]))));
+  }
+  if (e.kind === 'junk') {
+    if (!e.cardId) e.cardId = 'wound';
+    if (e.count === undefined) e.count = 2;
+    parts.push(row(field('カード', select(ctx, e, 'cardId', [['wound', '傷跡'], ['shackle', '枷']])), field('枚数', num(ctx, e, 'count', { required: true }))));
+  }
+  if (e.kind === 'drainAp') {
+    if (e.amount === undefined) e.amount = 1;
+    parts.push(field('減らすAP', num(ctx, e, 'amount', { required: true })));
   }
   return h('div.ed-effect', {}, parts);
 }

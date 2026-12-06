@@ -50,6 +50,12 @@ export function generateEncounter(floor: number, kind: 'normal' | 'elite' | 'bos
       ?? ENEMIES.filter((e) => e.kind === 'boss' && (e.bossFloor ?? 0) <= floor).pop()!;
     return [boss.id];
   }
+  // 90階以降は、道中の敵が全員「かつてのボス」になる（ボス戦以外の強さに弱められて出る）
+  if (floor >= BALANCE.ECHO_BOSS_FLOOR) {
+    const echoes = ENEMIES.filter((e) => e.kind === 'boss' && e.id !== 'boss_flora');
+    const n = kind === 'elite' ? 1 : rng.chance(0.5) ? 1 : 2;
+    return Array.from({ length: n }, () => rng.pick(echoes).id);
+  }
   if (kind === 'elite') {
     const elites = ENEMIES.filter((e) => e.kind === 'elite' && e.zones.includes(zone));
     return [rng.pick(elites).id];

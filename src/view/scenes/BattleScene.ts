@@ -354,7 +354,7 @@ export class BattleScene {
           p.kind === 'attack' ? IMAGES.intent.attack
           : p.kind === 'block' ? IMAGES.intent.block
           : p.kind === 'heal' ? IMAGES.intent.buff
-          : p.kind === 'summon' ? IMAGES.intent.special
+          : p.kind === 'summon' || p.kind === 'junk' || p.kind === 'drainAp' ? IMAGES.intent.special
           : STATUS_EFFECTS[p.status!].icon;
         const cls = p.kind === 'status' ? `intent-act.is-status.${STATUS_EFFECTS[p.status!].polarity}` : `intent-act.is-${p.kind}`;
         const hasNum = p.kind !== 'summon' && p.amount !== undefined;
@@ -371,12 +371,14 @@ export class BattleScene {
     else if (blk?.amount !== undefined) v.intent.append(h('span.intent-num.is-block', {}, String(blk.amount)));
     // 状態異常の付与・回復・召喚だけの行動は、アイコン＋数字の小さなバッジをアイコンの上に出す。
     // 文字での説明（効果の説明つき）は、アイコンにマウスを乗せる／長押しすると出る
-    const others = parts.filter((p) => p.kind === 'status' || p.kind === 'heal' || p.kind === 'summon');
+    const others = parts.filter((p) => p.kind === 'status' || p.kind === 'heal' || p.kind === 'summon' || p.kind === 'junk' || p.kind === 'drainAp');
     if (others.length) {
       const badge = (cls: string, mark: string | HTMLElement, n?: number) => h(`div.intent-badge.${cls}`, {}, [mark, n === undefined ? null : String(n)]);
       const badges = others.map((p) => {
         if (p.kind === 'heal') return badge('c-heal', '♥', p.amount ?? 0);
         if (p.kind === 'summon') return badge('c-summon', '✦');
+        if (p.kind === 'junk') return badge('c-debuff', '✖', p.amount ?? 0);
+        if (p.kind === 'drainAp') return badge('c-debuff', '▼', p.amount ?? 0);
         const def = STATUS_EFFECTS[p.status!];
         return badge(`c-${def.polarity}`, img(def.icon), p.amount ?? 0);
       });
@@ -391,6 +393,8 @@ export class BattleScene {
     if (p.kind === 'block') return t('intent.block', { who: who(p.target), n: p.amount ?? 0 });
     if (p.kind === 'heal') return t('intent.heal', { who: who(p.target), n: p.amount ?? 0 });
     if (p.kind === 'summon') return t('intent.summon');
+    if (p.kind === 'junk') return t('intent.junk', { n: p.amount ?? 0 });
+    if (p.kind === 'drainAp') return t('intent.drainAp', { n: p.amount ?? 0 });
     return t('intent.status', { who: who(p.target), name: statusName(p.status!), n: p.amount ?? 0 });
   }
 
@@ -1241,6 +1245,15 @@ ${t('status.turnsLeft', { n: turns })}` : '') }));
         break;
       }
 
+      case 'junk': {
+        Audio.play('se_debuff');
+        ui.fx.shake(0.4);
+        this.vDiscard += ev.count;
+        this.renderCounts();
+        fx.floatText(DISCARD_POS.x, DISCARD_POS.y - 80, t('battle.junk', { n: ev.count }));
+        await wait(500);
+        break;
+      }
       case 'summon': {
         const e = this.combat.enemies[ev.index];
         if (e) {

@@ -16,7 +16,7 @@
 // 強敵は「同じフロアの通常敵の倍の強さ」になるよう、
 // balance.ts の ELITE_HP_MULTIPLIER / ELITE_DMG_MULTIPLIER が掛かる。
 // =============================================================
-import type { EnemyActionDef, EnemyDef, StatusId } from '@/model/types';
+import type { EnemyActionDef, EnemyDef, EnemyEffect, StatusId } from '@/model/types';
 
 // ---- 行動を短く書くための補助関数 ----
 const atk = (id: string, name: string, amount: number, hits = 1, weight = 1): EnemyActionDef => ({
@@ -24,6 +24,12 @@ const atk = (id: string, name: string, amount: number, hits = 1, weight = 1): En
 });
 const blk = (id: string, name: string, amount: number, weight = 1): EnemyActionDef => ({
   id, name, intent: 'block', weight, effects: [{ kind: 'block', amount }],
+});
+const junk = (id: string, name: string, cardId: string, count: number, extra: EnemyEffect[] = []): EnemyActionDef => ({
+  id, name, intent: 'special', effects: [{ kind: 'junk', cardId, count }, ...extra],
+});
+const drain = (id: string, name: string, amount: number, extra: EnemyEffect[] = []): EnemyActionDef => ({
+  id, name, intent: 'special', effects: [{ kind: 'drainAp', amount }, ...extra],
 });
 const debuff = (id: string, name: string, status: StatusId, amount: number, weight = 1): EnemyActionDef => ({
   id, name, intent: 'debuff', weight, effects: [{ kind: 'status', status, amount, target: 'player' }],
@@ -188,92 +194,153 @@ export const ENEMIES: EnemyDef[] = [
   // hp・攻撃値は「1F相当」なので、実際は階数倍率で大きくなる。
   // =========================================================
   {
-    id: 'boss_flesh_warden', name: '肉塊の番人', description: '下層への侵入者を阻む、巨大な肉の塊。',
+    id: 'boss_flesh_warden', name: '肉塊の番人', description: '下層への侵入者を阻む、巨大な肉の塊。傷つくほど増殖し、傷跡を撒き散らす。',
     kind: 'boss', zones: [1], bossFloor: 10, hp: 44, pattern: 'cycle', image: 'images/enemies/boss_flesh_warden.png', scale: 1.5,
     actions: [
       atk('slam', '叩きつけ', 7),
       blk('harden', '硬化', 8),
       { id: 'crush', name: '圧し潰す', intent: 'special', effects: [{ kind: 'attack', amount: 5, hits: 2 }, { kind: 'status', status: 'weak', amount: 1, target: 'player' }] },
+      junk('spawn', '肉の増殖', 'wound', 2, [{ kind: 'block', amount: 6 }]),
     ],
+    enrage: {
+      hpBelow: 0.5, name: '肉塊の暴走', statuses: [{ status: 'strength', amount: 3 }, { status: 'regen', amount: 6 }],
+      actions: [atk('frenzy', '乱打', 4, 3), junk('spawn2', '肉の増殖', 'wound', 3), { id: 'crush2', name: '圧し潰す', intent: 'special', effects: [{ kind: 'attack', amount: 7, hits: 2 }, { kind: 'status', status: 'vulnerable', amount: 1, target: 'player' }] }],
+    },
   },
   {
-    id: 'boss_stitched_nurse', name: '縫われた看護婦', description: '患者を「治療」し続ける看護婦。その手術は終わらない。',
+    id: 'boss_stitched_nurse', name: '縫われた看護婦', description: '患者を「治療」し続ける看護婦。その手術は、患者が動かなくなるまで終わらない。',
     kind: 'boss', zones: [1], bossFloor: 20, hp: 46, pattern: 'cycle', image: 'images/enemies/boss_stitched_nurse.png', scale: 1.4,
     actions: [
       debuff('anesthesia', '麻酔', 'weak', 2),
+      drain('needle', '麻酔針', 1, [{ kind: 'status', status: 'weak', amount: 1, target: 'player' }]),
       atk('scalpels', 'メスの雨', 3, 4),
       { id: 'suture', name: '縫合', intent: 'buff', effects: [{ kind: 'heal', amount: 10 }, { kind: 'block', amount: 8 }] },
     ],
+    enrage: {
+      hpBelow: 0.5, name: '終わらない手術', statuses: [{ status: 'strength', amount: 2 }],
+      actions: [atk('scalpels2', 'メスの雨', 3, 6), drain('needle2', '麻酔針', 2), { id: 'incision', name: '切開', intent: 'special', effects: [{ kind: 'attack', amount: 16 }, { kind: 'status', status: 'vulnerable', amount: 2, target: 'player' }] }, { id: 'suture2', name: '縫合', intent: 'buff', effects: [{ kind: 'heal', amount: 14 }, { kind: 'block', amount: 10 }] }],
+    },
   },
   {
-    id: 'boss_writhing_researcher', name: '蠢く研究者', description: '自らを実験台にした主任研究者。体内で何かが蠢く。',
+    id: 'boss_writhing_researcher', name: '蠢く研究者', description: '自らを実験台にした主任研究者。追い詰められると、自分自身を「完成」させる。',
     kind: 'boss', zones: [2], bossFloor: 30, hp: 48, pattern: 'cycle', image: 'images/enemies/boss_writhing_researcher.png', scale: 1.45,
     actions: [
       { id: 'summon', name: '実験体を解放', intent: 'special', effects: [{ kind: 'summon', enemyId: 'vat_leech' }] },
       atk('tendril', '触腕', 6, 2),
       debuff('serum', '変異血清', 'poison', 5),
+      junk('data', '実験記録', 'wound', 2, [{ kind: 'status', status: 'strength', amount: 1, target: 'self' }]),
     ],
+    enrage: {
+      hpBelow: 0.5, name: '変異の暴走', statuses: [{ status: 'strength', amount: 3 }],
+      actions: [{ id: 'summon2', name: '実験体を解放', intent: 'special', effects: [{ kind: 'summon', enemyId: 'vat_leech' }, { kind: 'block', amount: 10 }] }, atk('tendril2', '触腕', 7, 3), debuff('serum2', '猛毒血清', 'poison', 9), junk('data2', '実験記録', 'wound', 3)],
+    },
   },
   {
-    id: 'boss_twin_hound', name: '双頭の猟犬', description: '二つの頭を持つ巨大な猟犬。獲物を逃さない。',
+    id: 'boss_twin_hound', name: '双頭の猟犬', description: '二つの頭を持つ巨大な猟犬。獲物を逃さず、傷つくほど速くなる。',
     kind: 'boss', zones: [2], bossFloor: 40, hp: 52, pattern: 'cycle', image: 'images/enemies/boss_twin_hound.png', scale: 1.45,
     actions: [
       atk('twin_bite', '双頭の牙', 6, 2),
       buff('howl', '遠吠え', 'strength', 3),
       { id: 'pounce', name: '飛びかかり', intent: 'attack', effects: [{ kind: 'attack', amount: 14 }, { kind: 'status', status: 'vulnerable', amount: 1, target: 'player' }] },
+      drain('chase', '追い詰める', 1, [{ kind: 'attack', amount: 8 }]),
     ],
+    enrage: {
+      hpBelow: 0.5, name: '二つ目の頭が吠える', statuses: [{ status: 'strength', amount: 4 }],
+      actions: [atk('twin_frenzy', '双頭の乱撃', 5, 4), { id: 'pounce2', name: '飛びかかり', intent: 'attack', effects: [{ kind: 'attack', amount: 18 }, { kind: 'status', status: 'vulnerable', amount: 2, target: 'player' }] }, drain('chase2', '追い詰める', 2, [{ kind: 'attack', amount: 10 }])],
+    },
   },
   {
-    id: 'boss_belfry_wraith', name: '鐘楼の亡霊', description: '鐘を鳴らすたびに、誰かが死ぬという。',
+    id: 'boss_belfry_wraith', name: '鐘楼の亡霊', description: '鐘を鳴らすたびに、誰かが死ぬという。鐘の音は、行動する力を奪う。',
     kind: 'boss', zones: [3], bossFloor: 50, hp: 50, pattern: 'cycle', image: 'images/enemies/boss_belfry_wraith.png', scale: 1.5,
     actions: [
       { id: 'toll', name: '弔鐘', intent: 'debuff', effects: [{ kind: 'status', status: 'weak', amount: 2, target: 'player' }, { kind: 'status', status: 'frail', amount: 2, target: 'player' }] },
       atk('wail', '嘆き', 4, 3),
       { id: 'phase', name: '霊体化', intent: 'block', effects: [{ kind: 'block', amount: 14 }] },
+      drain('bell', '鐘の音', 1, [{ kind: 'junk', cardId: 'shackle', count: 1 }]),
       atk('reap', '刈り取り', 15),
     ],
+    enrage: {
+      hpBelow: 0.5, name: '終鐘', statuses: [{ status: 'strength', amount: 3 }],
+      actions: [atk('wail2', '嘆き', 5, 4), drain('bell2', '鐘の音', 2, [{ kind: 'junk', cardId: 'shackle', count: 2 }]), atk('reap2', '刈り取り', 22), { id: 'toll2', name: '弔鐘', intent: 'debuff', effects: [{ kind: 'status', status: 'weak', amount: 3, target: 'player' }, { kind: 'status', status: 'vulnerable', amount: 2, target: 'player' }] }],
+    },
   },
   {
-    id: 'boss_parasite_mother', name: '寄生体マザー', description: '塔中に寄生体をばら撒く母体。',
+    id: 'boss_parasite_mother', name: '寄生体マザー', description: '塔中に寄生体をばら撒く母体。傷が深くなると羽化し、群れを呼ぶ。',
     kind: 'boss', zones: [3], bossFloor: 60, hp: 54, pattern: 'cycle', image: 'images/enemies/boss_parasite_mother.png', scale: 1.55,
     actions: [
       { id: 'brood', name: '産卵', intent: 'special', effects: [{ kind: 'summon', enemyId: 'rot_rat' }, { kind: 'block', amount: 6 }] },
       debuff('spores', '胞子', 'poison', 6),
       atk('lash', '鞭打つ触手', 5, 3),
+      junk('infest', '寄生', 'wound', 2, [{ kind: 'status', status: 'poison', amount: 3, target: 'player' }]),
     ],
+    enrage: {
+      hpBelow: 0.5, name: '羽化', statuses: [{ status: 'strength', amount: 3 }], healPercent: 0.1,
+      actions: [{ id: 'brood2', name: '大量産卵', intent: 'special', effects: [{ kind: 'summon', enemyId: 'rot_rat' }, { kind: 'summon', enemyId: 'rot_rat' }, { kind: 'block', amount: 10 }] }, debuff('spores2', '猛毒の胞子', 'poison', 10), atk('lash2', '鞭打つ触手', 6, 4), junk('infest2', '寄生', 'wound', 3, [{ kind: 'status', status: 'poison', amount: 5, target: 'player' }])],
+    },
   },
   {
-    id: 'boss_iron_executioner', name: '鋼鉄の処刑人', description: '巨大な鉈を引きずる処刑人。決して止まらない。',
+    id: 'boss_iron_executioner', name: '鋼鉄の処刑人', description: '巨大な鉈を引きずる処刑人。決して止まらず、決して許さない。',
     kind: 'boss', zones: [4], bossFloor: 70, hp: 60, pattern: 'cycle', image: 'images/enemies/boss_iron_executioner.png', scale: 1.6,
     stunImmune: true,
     actions: [
       blk('advance', '前進', 12),
       atk('cleaver', '大鉈', 18),
       { id: 'execute', name: '処刑宣告', intent: 'special', effects: [{ kind: 'status', status: 'vulnerable', amount: 3, target: 'player' }, { kind: 'status', status: 'strength', amount: 3, target: 'self' }] },
+      { id: 'guillotine', name: '断頭台', intent: 'attack', effects: [{ kind: 'attack', amount: 28 }] },
     ],
+    enrage: {
+      hpBelow: 0.5, name: '首狩りの宴', statuses: [{ status: 'strength', amount: 5 }],
+      actions: [atk('cleave2', '連続斬り', 8, 3), { id: 'guillotine2', name: '断頭台', intent: 'attack', effects: [{ kind: 'attack', amount: 34 }] }, { id: 'execute2', name: '処刑宣告', intent: 'special', effects: [{ kind: 'status', status: 'vulnerable', amount: 3, target: 'player' }, { kind: 'status', status: 'frail', amount: 3, target: 'player' }, { kind: 'block', amount: 14 }] }],
+    },
   },
   {
-    id: 'boss_abyss_priest', name: '深淵の司祭', description: '深淵の神に仕える司祭。信徒を盾にする。',
+    id: 'boss_abyss_priest', name: '深淵の司祭', description: '深淵の神に仕える司祭。信徒を盾にし、信徒の命を力に変える。',
     kind: 'boss', zones: [4], bossFloor: 80, hp: 52, pattern: 'cycle', image: 'images/enemies/boss_abyss_priest.png', scale: 1.5,
     actions: [
       { id: 'call', name: '信徒の召喚', intent: 'special', effects: [{ kind: 'summon', enemyId: 'black_zealot' }] },
       { id: 'dark_rite', name: '暗黒の儀式', intent: 'buff', effects: [{ kind: 'status', status: 'strength', amount: 3, target: 'allAllies' }, { kind: 'block', amount: 10, target: 'allAllies' }] },
       atk('abyss_ray', '深淵の光', 7, 2),
+      junk('offering', '供物', 'shackle', 2, [{ kind: 'heal', amount: 12, target: 'allAllies' }]),
     ],
+    enrage: {
+      hpBelow: 0.5, name: '深淵の降臨', statuses: [{ status: 'strength', amount: 4 }, { status: 'fortify', amount: 1 }],
+      actions: [atk('abyss_ray2', '深淵の光', 9, 3), { id: 'call2', name: '信徒の召喚', intent: 'special', effects: [{ kind: 'summon', enemyId: 'black_zealot' }, { kind: 'summon', enemyId: 'black_zealot' }] }, { id: 'dark_rite2', name: '暗黒の儀式', intent: 'buff', effects: [{ kind: 'status', status: 'strength', amount: 3, target: 'allAllies' }, { kind: 'block', amount: 14, target: 'allAllies' }] }, junk('offering2', '供物', 'shackle', 3)],
+    },
   },
   {
-    id: 'boss_tower_heart', name: '塔の心臓', description: '塔全体に血を送り続ける巨大な心臓。',
+    id: 'boss_tower_heart', name: '塔の心臓', description: '塔全体に血を送り続ける巨大な心臓。鼓動が乱れるとき、最も危険になる。',
     kind: 'boss', zones: [5], bossFloor: 90, hp: 64, pattern: 'cycle', image: 'images/enemies/boss_tower_heart.png', scale: 1.6,
     startStatus: [{ status: 'regen', amount: 30 }],
     actions: [
       atk('pulse', '脈動', 4, 4),
       { id: 'pump', name: '鼓動', intent: 'buff', effects: [{ kind: 'status', status: 'strength', amount: 2, target: 'self' }, { kind: 'block', amount: 12 }] },
       { id: 'bloodflood', name: '血の奔流', intent: 'special', effects: [{ kind: 'attack', amount: 16 }, { kind: 'status', status: 'weak', amount: 2, target: 'player' }] },
+      drain('palpitation', '動悸', 1, [{ kind: 'status', status: 'weak', amount: 2, target: 'player' }]),
+      junk('clot', '血栓', 'wound', 3),
     ],
+    enrage: {
+      hpBelow: 0.5, name: '不整脈', statuses: [{ status: 'strength', amount: 3 }],
+      actions: [atk('pulse2', '脈動', 5, 5), { id: 'bloodflood2', name: '血の奔流', intent: 'special', effects: [{ kind: 'attack', amount: 22 }, { kind: 'status', status: 'weak', amount: 2, target: 'player' }, { kind: 'status', status: 'vulnerable', amount: 2, target: 'player' }] }, drain('palpitation2', '動悸', 2), junk('clot2', '血栓', 'wound', 4)],
+    },
+  },
+  {
+    id: 'boss_flora', name: 'フローラ', description: '塔を愛した庭師。誰も傷つけたくなかったのに、花は夜明けを拒んだ。',
+    kind: 'boss', zones: [5], bossFloor: 100, hp: 82, pattern: 'cycle', image: 'images/enemies/boss_flora.png', scale: 1.7,
+    stunImmune: true,
+    actions: [
+      atk('petals', '花びらの舞', 3, 5),
+      { id: 'embrace', name: '棘の抱擁', intent: 'special', effects: [{ kind: 'attack', amount: 12 }, { kind: 'status', status: 'thorns', amount: 4, target: 'self' }] },
+      { id: 'bloom', name: '開花', intent: 'buff', effects: [{ kind: 'heal', amount: 10 }, { kind: 'block', amount: 14 }, { kind: 'status', status: 'strength', amount: 2, target: 'self' }] },
+      junk('whisper', '種の囁き', 'wound', 2, [{ kind: 'status', status: 'frail', amount: 2, target: 'player' }]),
+    ],
+    enrage: {
+      hpBelow: 0.5, name: '満開', statuses: [{ status: 'strength', amount: 4 }], healPercent: 0.15,
+      actions: [atk('blizzard', '夜明けの花吹雪', 4, 6), { id: 'bouquet', name: '枯れた花束', intent: 'attack', effects: [{ kind: 'attack', amount: 26 }] }, drain('song', '約束の歌', 2, [{ kind: 'status', status: 'weak', amount: 2, target: 'player' }, { kind: 'status', status: 'vulnerable', amount: 2, target: 'player' }]), { id: 'embrace2', name: '棘の抱擁', intent: 'special', effects: [{ kind: 'attack', amount: 16 }, { kind: 'heal', amount: 14 }] }],
+    },
   },
   {
     id: 'boss_dawn_devourer', name: '夜明けを喰らうもの', description: '塔の頂に棲む、全ての元凶。この悪夢の終わり。',
-    kind: 'boss', zones: [5], bossFloor: 100, hp: 70, pattern: 'cycle', image: 'images/enemies/boss_dawn_devourer.png', scale: 1.75,
+    kind: 'boss', zones: [5], hp: 70, pattern: 'cycle', image: 'images/enemies/boss_dawn_devourer.png', scale: 1.75,
     stunImmune: true,
     actions: [
       { id: 'eclipse', name: '日蝕', intent: 'debuff', effects: [{ kind: 'status', status: 'weak', amount: 2, target: 'player' }, { kind: 'status', status: 'vulnerable', amount: 2, target: 'player' }, { kind: 'status', status: 'frail', amount: 2, target: 'player' }] },
