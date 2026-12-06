@@ -19,6 +19,7 @@ export const EQUIPMENT: EquipmentDef[] = [
   { id: 'handgun', name: '古びた拳銃', description: '攻撃力 +3 / 運 +2', slot: 'weapon', rarity: 'rare', stats: { atk: 3, luk: 2 }, image: 'images/equipment/eq_handgun.png', price: 180, pools: ['shop', 'drop', 'treasure'] },
   { id: 'ritual_dagger', name: '儀式の短剣', description: '攻撃力 +2 / 魔力 +4', slot: 'weapon', rarity: 'rare', stats: { atk: 2, mag: 4 }, image: 'images/equipment/eq_ritual_dagger.png', price: 190, pools: ['drop', 'treasure', 'dark'] },
   { id: 'chainsaw', name: 'チェーンソー', description: '攻撃力 +8 / 防御力 -2\n戦闘開始時 筋力+1', slot: 'weapon', rarity: 'legendary', stats: { atk: 8, def: -2 }, battleStartStatus: [{ status: 'strength', amount: 1 }], image: 'images/equipment/eq_chainsaw.png', price: 380, pools: ['dark', 'treasure'] },
+  { id: 'legend_sword', name: '伝説の剣', description: '攻撃力 +10 / 魔力 +4 / 運 +2\n戦闘開始時 筋力+2', slot: 'weapon', rarity: 'legendary', stats: { atk: 10, mag: 4, luk: 2 }, battleStartStatus: [{ status: 'strength', amount: 2 }], image: 'images/equipment/eq_legend_sword.png', price: 900, pools: [] },
   { id: 'magnum', name: 'マグナム', description: '攻撃力 +6 / 運 +4\n最大AP +1', slot: 'weapon', rarity: 'legendary', stats: { atk: 6, luk: 4 }, ap: 1, image: 'images/equipment/eq_magnum.png', price: 520, pools: ['dark'] },
 
   // ------------------------- 防具 -------------------------
@@ -30,6 +31,7 @@ export const EQUIPMENT: EquipmentDef[] = [
   { id: 'abyss_cloak', name: '深淵の外套', description: '防御力 +4 / 魔力 +4\n最大AP +1', slot: 'armor', rarity: 'legendary', stats: { def: 4, mag: 4 }, ap: 1, image: 'images/equipment/eq_abyss_cloak.png', price: 540, pools: ['dark'] },
 
   // ---------------------- アクセサリー ----------------------
+  { id: 'flora_charm', name: 'フローラの花飾り', description: '体力 +3 / 運 +3\n戦闘開始時 再生+2', slot: 'accessory', rarity: 'rare', stats: { hp: 3, luk: 3 }, battleStartStatus: [{ status: 'regen', amount: 2 }], image: 'images/equipment/eq_flora_charm.png', price: 400, pools: [] },
   { id: 'lucky_coin', name: '幸運のコイン', description: '運 +4', slot: 'accessory', rarity: 'common', stats: { luk: 4 }, image: 'images/equipment/eq_lucky_coin.png', price: 90, pools: ['shop', 'drop', 'treasure'] },
   { id: 'old_rosary', name: '古いロザリオ', description: '魔力 +3 / 体力 +1', slot: 'accessory', rarity: 'common', stats: { mag: 3, hp: 1 }, image: 'images/equipment/eq_old_rosary.png', price: 110, pools: ['shop', 'drop', 'treasure'] },
   { id: 'dog_tag', name: '兵士の認識票', description: '攻撃力 +2 / 防御力 +2', slot: 'accessory', rarity: 'rare', stats: { atk: 2, def: 2 }, image: 'images/equipment/eq_dog_tag.png', price: 170, pools: ['shop', 'drop', 'treasure'] },

@@ -10,6 +10,7 @@ import { getCard } from '@/data/cards';
 import { getItem } from '@/data/items';
 import { t } from '@/i18n';
 import { pickEvent } from '@/model/FloorGenerator';
+import type { EventDef } from '@/model/types';
 import { applyOutcomes, luckChance } from '@/model/Outcomes';
 import { ui } from '@/view/ui';
 import { showObjectScene } from '@/view/scenes/ObjectScene';
@@ -28,9 +29,10 @@ function hideEffectHint(label: string): string {
   return label.replace(/\s*[（(][^）)]*[）)]\s*$/, '') || label;
 }
 
-export async function runEvent(ctx: GameController): Promise<'ok' | 'lost'> {
+/** forced を渡すと、そのイベントを起こす（物語イベント用）。省略時はランダム */
+export async function runEvent(ctx: GameController, forced?: EventDef): Promise<'ok' | 'lost'> {
   const gs = ctx.gs!;
-  const ev = pickEvent(gs.data.floor, gs.rng);
+  const ev = forced ?? pickEvent(gs.data.floor, gs.rng);
   if (!ev) return 'ok';
 
   await ui.stage.fadeTransition(() => {
@@ -42,7 +44,7 @@ export async function runEvent(ctx: GameController): Promise<'ok' | 'lost'> {
     });
   });
 
-  for (const [i, page] of ev.text.entries()) await ui.msg.say(td('event', ev.id, `text${i}`, page));
+  for (const [i, page] of ev.text.entries()) await ui.msg.say(td('event', ev.id, `text${i}`, page), { name: ev.names?.[i] ?? undefined });
 
   const luk = gs.stats.luk;
   const idx = await ui.msg.choose(ev.choices.map((c, i) => ({
@@ -66,7 +68,8 @@ export async function runEvent(ctx: GameController): Promise<'ok' | 'lost'> {
     key: (c) => t('reward.key', { name: keyName(c) }),
     stat: (s, n) => `${t(`stat.${s}` as any)} ${n >= 0 ? '+' : ''}${n}`,
   });
-  await ui.msg.say(td('event', ev.id, `result${idx}${success ? '' : 'f'}`, result.text));
+  await ui.msg.say(td('event', ev.id, `result${idx}${success ? '' : 'f'}`, result.text), { name: result.name });
+  for (const page of result.more ?? []) await ui.msg.say(page, { name: result.name });
   ui.msg.hide();
   // HP が増減した時は、どれだけ変わったかを大きく見せる
   await showHpChange(hpBefore, gs.data.hp, gs.maxHp);

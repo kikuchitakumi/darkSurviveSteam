@@ -18,6 +18,8 @@
 //      1-20F 地下牢 / 21-40F 研究棟 / 41-60F 礼拝堂 / 61-80F 機関区画 / 81-100F 深淵
 // =============================================================
 import type { EventDef, EventOutcome } from '@/model/types';
+import { MORE_EVENTS } from './moreEvents';
+import { STORY_EVENTS } from './storyEvents';
 
 const BG = 'images/bg/bg_event.webp';
 const OBJ = {
@@ -857,8 +859,11 @@ export function removeEvents(ids: string[]): void {
   }
 }
 
+// 追加のランダムイベント（moreEvents.ts）をまとめる
+EVENTS.push(...MORE_EVENTS);
+
 export function getEvent(id: string): EventDef {
-  const e = EVENTS.find((x) => x.id === id);
+  const e = EVENTS.find((x) => x.id === id) ?? STORY_EVENTS.find((x) => x.id === id);
   if (!e) throw new Error(`Unknown event id: ${id}`);
   return e;
 }

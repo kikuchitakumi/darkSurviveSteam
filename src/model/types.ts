@@ -265,6 +265,14 @@ export type EventOutcome =
   | { kind: 'battle'; elite?: boolean }
   | { kind: 'nothing' };
 
+/** 選択肢の結果。text が1ページ目、more が2ページ目以降。name はその文を話す人 */
+export interface EventResultDef {
+  text: string;
+  more?: string[];
+  name?: string;
+  outcomes: EventOutcome[];
+}
+
 export interface EventChoiceDef {
   /** ボタンに表示する文言 */
   label: string;
@@ -273,8 +281,8 @@ export interface EventChoiceDef {
    * 成功時 success、失敗時 failure の結果になる。
    */
   luckCheck?: { base: number; perLuck: number; max?: number };
-  success: { text: string; outcomes: EventOutcome[] };
-  failure?: { text: string; outcomes: EventOutcome[] };
+  success: EventResultDef;
+  failure?: EventResultDef;
   /** 選択に必要な条件（例：所持金） */
   requireGold?: number;
 }
@@ -284,6 +292,8 @@ export interface EventDef {
   title: string;
   /** 本文（1要素 = メッセージウィンドウ1ページ） */
   text: string[];
+  /** 本文の各ページを話す人の名前（text と同じ並び。null や省略は地の文） */
+  names?: (string | null)[];
   /** 背景画像 */
   background: string;
   /** 背景の上に表示する透過画像（任意） */

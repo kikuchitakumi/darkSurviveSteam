@@ -41,6 +41,9 @@ import { confirmDialog, openModal } from '@/view/components/Modal';
 import { setDeckNumbersProvider, showDeck } from '@/view/panels/DeckViewer';
 import { Combat } from '@/model/Combat';
 import { openStatusPanel } from '@/view/panels/StatusPanel';
+import { STORY_BEATS } from '@/data/story';
+import { getEvent } from '@/data/events';
+import { runBoonShrine } from './BoonController';
 import { UpdateWatcher } from '@/services/updateWatcher';
 import { openOptions } from '@/view/panels/OptionsPanel';
 import { askEquipSwap } from '@/view/panels/EquipDialog';
@@ -204,6 +207,21 @@ export class GameController {
         await this.firstFloor();
         gs.advanceFloor();
         continue;
+      }
+
+      // ---- 10階ごとの展開（物語イベント・塔の加護）。道を選ぶ前に、ラン中1回だけ ----
+      if (!gs.data.chosenRoute && !gs.data.currentRoutes) {
+        const beat = STORY_BEATS.find((b) => b.floor === floor && !(gs.data.storyDone ?? []).includes(b.id));
+        if (beat) {
+          gs.markStoryDone(beat.id);
+          this.save();
+          const r = beat.kind === 'boon' ? (await runBoonShrine(this), 'ok') : await runEvent(this, getEvent(beat.eventId!));
+          if (r === 'lost') {
+            await this.gameOver();
+            return;
+          }
+          this.save();
+        }
       }
 
       // ---- 2F以降：選択肢を決める（再開時は保存済みのものを使う） ----

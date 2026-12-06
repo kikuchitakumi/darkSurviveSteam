@@ -10,6 +10,7 @@
 //    （書き換えは Controller から行う）
 // =============================================================
 import { BALANCE } from '@/config/balance';
+import { getBoon } from '@/data/boons';
 import { getEquipment } from '@/data/equipment';
 import { Random } from '@/core/Random';
 import { bus } from '@/core/EventBus';
@@ -61,6 +62,10 @@ export interface RunData {
   /** 選択済みの道（中断→再開時に同じ道から再開するため。セーブ＆ロードによるやり直し防止） */
   chosenRoute: RouteType | null;
   cardRemoveCount: number;
+  /** 選んだ塔の加護（ID の配列。古いセーブには無い） */
+  boons?: string[];
+  /** 済ませた物語イベント（ID の配列。古いセーブには無い） */
+  storyDone?: string[];
   uidCounter: number;
   stats: RunStats;
   startedAt: number;
@@ -100,6 +105,8 @@ export class GameState {
       currentRoutes: null,
       chosenRoute: null,
       cardRemoveCount: 0,
+      boons: [],
+      storyDone: [],
       uidCounter: 0,
       stats: { battlesWon: 0, enemiesKilled: 0, damageDealt: 0, maxHit: 0, cardsPlayed: 0, goldEarned: 0, crits: 0, bossesKilled: 0 },
       startedAt: Date.now(),
@@ -132,6 +139,11 @@ export class GameState {
       if (!id) continue;
       const eq = getEquipment(id);
       for (const k of STAT_KEYS) s[k] += eq.stats[k] ?? 0;
+    }
+    // 塔の加護によるステータス補正
+    for (const id of this.data.boons ?? []) {
+      const b = getBoon(id);
+      for (const k of STAT_KEYS) s[k] += b.stats?.[k] ?? 0;
     }
     for (const k of STAT_KEYS) s[k] = Math.max(k === 'hp' ? 1 : 0, Math.min(BALANCE.STAT_MAX, s[k]));
     return s;
@@ -181,6 +193,10 @@ export class GameState {
     for (const slot of ['weapon', 'armor', 'accessory'] as EquipSlot[]) {
       const id = this.data.equipment[slot];
       if (id) list.push(...(getEquipment(id).battleStartStatus ?? []));
+    }
+    for (const id of this.data.boons ?? []) {
+      const st = getBoon(id).status;
+      if (st) list.push(st);
     }
     return list;
   }
@@ -310,6 +326,19 @@ export class GameState {
     this.data.items.push(itemId);
     this.changed();
     return true;
+  }
+
+  /** 塔の加護を得る */
+  addBoon(id: string): void {
+    this.data.boons ??= [];
+    if (!this.data.boons.includes(id)) this.data.boons.push(id);
+    this.changed();
+  }
+
+  /** 物語イベントを済ませたことを記録する */
+  markStoryDone(id: string): void {
+    this.data.storyDone ??= [];
+    if (!this.data.storyDone.includes(id)) this.data.storyDone.push(id);
   }
 
   removeItemAt(index: number): string | undefined {

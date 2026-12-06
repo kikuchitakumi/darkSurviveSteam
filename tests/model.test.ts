@@ -5,6 +5,8 @@
 // 画面に依存しない Model 部分（戦闘・成長・抽選）が仕様通りに動くかを確認する。
 // ルールを変えた時は、まずこのテストが通るかを見ると安心。
 // =============================================================
+import { STORY_BEATS } from '../src/data/story';
+import { getEvent } from '../src/data/events';
 import { describe, expect, it } from 'vitest';
 import { Random } from '@/core/Random';
 import { BALANCE } from '@/config/balance';
@@ -339,6 +341,29 @@ describe('戦闘：新カードの効果', () => {
     expect(stunNow()).toBe(false); // 2ターン目：耐性
     c.endTurn();
     expect(stunNow()).toBe(true); // 3ターン目：また効く
+  });
+});
+
+describe('塔の加護・物語', () => {
+  it('塔の加護：戦闘開始時の状態とステータス補正が付く', () => {
+    const { gs } = setup(fill('block'));
+    const hp0 = gs.stats.hp;
+    gs.addBoon('boon_might');
+    gs.addBoon('boon_vitality');
+    gs.addBoon('boon_might'); // 同じ加護は重ならない
+    expect(gs.battleStartStatuses).toContainEqual({ status: 'strength', amount: 2 });
+    expect(gs.stats.hp).toBe(hp0 + 4);
+    expect(gs.data.boons).toHaveLength(2);
+  });
+
+  it('物語イベントは、決めた階に1回だけ起きる記録が残せる', () => {
+    const { gs } = setup(fill('block'));
+    expect(STORY_BEATS.some((b) => b.floor === 25 && b.eventId === 'story_monolith')).toBe(true);
+    expect(STORY_BEATS.some((b) => b.floor === 50 && b.eventId === 'story_flora')).toBe(true);
+    for (const b of STORY_BEATS) if (b.kind === 'event') expect(getEvent(b.eventId!).id).toBe(b.eventId);
+    gs.markStoryDone('story_flora');
+    gs.markStoryDone('story_flora');
+    expect(gs.data.storyDone).toEqual(['story_flora']);
   });
 });
 

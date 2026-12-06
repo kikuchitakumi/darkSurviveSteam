@@ -7,6 +7,7 @@
 // =============================================================
 import { Audio } from '@/core/AudioManager';
 import { BALANCE } from '@/config/balance';
+import { getBoon } from '@/data/boons';
 import { getEquipment } from '@/data/equipment';
 import { t } from '@/i18n';
 import type { GameState } from '@/model/GameState';
@@ -77,6 +78,17 @@ export function openStatusPanel(gs: GameState, opts: { levelUp?: number[] } = {}
       eqBox.append(row);
     }
     body.append(eqBox);
+
+    // ---- 塔の加護 ----
+    const boons = gs.data.boons ?? [];
+    if (boons.length) {
+      const bBox = h('div.equip-box', {}, [h('div.section-title', {}, t('boon.section'))]);
+      for (const id of boons) {
+        const b = getBoon(id);
+        bBox.append(h('div.equip-row', {}, [h('div.equip-name', {}, b.name), h('div.equip-desc', {}, b.description)]));
+      }
+      body.append(bBox);
+    }
   };
   render();
 
