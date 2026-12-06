@@ -40,6 +40,7 @@ export const CARDS: CardDef[] = [
   // =========================================================
   card({ id: 'wound', name: '傷跡', description: '何も起こらない。使うと廃棄される。', type: 'support', rarity: 'basic', cost: 1, target: 'self', effects: [], exhaust: true, pools: [], price: 0, weight: 0 }),
   card({ id: 'brand', name: '焼印', description: '手札に持ったままターンを終えると、15ダメージを受ける。\n使うと廃棄される。', type: 'support', rarity: 'basic', cost: 1, target: 'self', effects: [], exhaust: true, heldDamage: 15, pools: [], price: 0, weight: 0 }),
+  card({ id: 'memory_promise', name: '約束の花', description: 'フローラとの思い出。1ダメージ。\n使うと廃棄される。', type: 'attack', rarity: 'basic', cost: 0, target: 'enemy', effects: [{ kind: 'damage', amount: 1 }], exhaust: true, pools: [], price: 0, weight: 0 }),
   card({ id: 'shackle', name: '枷', description: '何も起こらない。使うと廃棄される。', type: 'support', rarity: 'basic', cost: 2, target: 'self', effects: [], exhaust: true, pools: [], price: 0, weight: 0 }),
   // =========================================================
   // 防御

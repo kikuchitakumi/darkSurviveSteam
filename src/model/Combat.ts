@@ -55,6 +55,9 @@ export interface EnemyInstance {
   firedLines?: Set<number>;
   /** 次の行動を飛ばす（ためらい） */
   skipNext?: boolean;
+  /** とどめを耐えた（思い出のカード以外は通らない） */
+  standing?: boolean;
+  stoodOnce?: boolean;
   /** 通らない攻撃（初見殺しの特性）。magic = 魔法が通らない / physical = 攻撃（物理）が通らない */
   immune?: 'magic' | 'physical' | null;
 }
@@ -324,6 +327,7 @@ export class Combat {
     }
     this.emit({ t: 'ap', value: this.player.ap, max: this.player.maxAp });
     this.hand = this.hand.filter((h) => h.uid !== uid);
+    this.playingCardId = def.id;
     this.cardsPlayedTurn++;
     this.emit({ t: 'cardPlayed', uid, cardId: def.id, target });
     this.gs.data.stats.cardsPlayed++;
@@ -659,6 +663,14 @@ export class Combat {
             const en = this.enemies[ti];
             if (!en || en.dead) continue;
             let dmg = this.calcPlayerDamage(eff, ti, fromItem);
+            const memory = !fromItem && !!en.def.lastStand && this.playingCardId === en.def.lastStand.cardId;
+            if (memory) {
+              this.emit({ t: 'attack', source: { side: 'player' }, target: { side: 'enemy', index: ti }, magic: false });
+              this.memoryHit = true;
+              this.dealDamage({ side: 'enemy', index: ti }, 1, false, 'item', { side: 'player' });
+              this.memoryHit = false;
+              continue;
+            }
             // 初見殺し：魔法／物理が通らない敵
             const isMagic = !fromItem && eff.scale === 'mag';
             if (!fromItem && en.immune && (en.immune === 'magic') === isMagic) {
@@ -775,6 +787,30 @@ export class Combat {
     }
     let blocked = 0;
     let rest = amount;
+    if (target.side === 'enemy') {
+      const en = this.enemies[target.index];
+      const ls = en.def.lastStand;
+      if (ls && en.standing && !this.memoryHit) {
+        // 耐えている間は、思い出のカード以外は通らない
+        this.emit({ t: 'damage', target, amount: 0, blocked: 0, hpAfter: en.hp, blockAfter: en.block, crit: false, evaded: false, kind });
+        return;
+      }
+      if (ls && !en.standing && !en.stoodOnce && en.hp - Math.max(0, rest - Math.min(en.block, rest)) <= 0) {
+        // とどめの一撃：HP1 で耐える
+        const blk = Math.min(en.block, rest);
+        en.block -= blk;
+        const lost = en.hp - 1;
+        en.hp = 1;
+        en.standing = true;
+        en.stoodOnce = true;
+        this.emit({ t: 'damage', target, amount: lost, blocked: blk, hpAfter: 1, blockAfter: en.block, crit, evaded: false, kind, magic });
+        const text = ls.altFlag && this.gs.getFlag(ls.altFlag) && ls.altText ? ls.altText : ls.text;
+        this.emit({ t: 'dialogue', lines: [{ name: ls.name, text }] });
+        en.skipNext = true;
+        this.giveMemoryCard(en);
+        return;
+      }
+    }
     // 毒・呪い・自傷はシールドを無視する
     if (kind !== 'poison' && kind !== 'curse' && kind !== 'self') {
       const blk = this.getBlock(target);
@@ -833,6 +869,7 @@ export class Combat {
   }
 
   private healTarget(r: Ref, amount: number): void {
+    if (r.side === 'enemy' && this.enemies[r.index].standing) return;
     const max = r.side === 'player' ? this.gs.maxHp : this.enemies[r.index].maxHp;
     const before = this.getHp(r);
     this.setHp(r, Math.min(max, before + Math.max(0, amount)));
@@ -990,6 +1027,9 @@ export class Combat {
     }
     this.emit({ t: 'ap', value: this.player.ap, max: this.player.maxAp });
     this.drawCards(BALANCE.HAND_DRAW + 2 * prep);
+    for (const e of this.enemies) {
+      if (e.standing && !e.dead && e.def.lastStand && !this.hand.some((h) => h.cardId === e.def.lastStand!.cardId)) this.giveMemoryCard(e);
+    }
     this.rollFlora();
   }
 
@@ -1112,6 +1152,18 @@ export class Combat {
     for (const s of en.statuses ?? []) this.addStatus(ref, s.status, s.amount);
     if (en.healPercent) this.healTarget(ref, Math.round(e.maxHp * en.healPercent));
     delete e.statuses.stun;
+  }
+
+  private memoryHit = false;
+  private playingCardId = '';
+
+  /** 思い出のカードを手札に加える（手札がいっぱいでも入る） */
+  private giveMemoryCard(e: EnemyInstance): void {
+    const cardId = e.def.lastStand?.cardId;
+    if (!cardId) return;
+    const uid = `memory${this.junkSeq++}`;
+    this.hand.push({ uid, cardId });
+    this.emit({ t: 'draw', uids: [uid] });
   }
 
   /** 捨て札に、役に立たないカードを混ぜる（デッキ本体には入らない） */

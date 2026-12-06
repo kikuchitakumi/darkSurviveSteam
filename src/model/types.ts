@@ -257,6 +257,16 @@ export type BossTrait =
   | 'alternate'; // 1ターンごとに「魔法しか通らない」「攻撃しか通らない」が入れ替わる
 
 /** 戦闘中の会話（HP が一定以下になった時に、ボスや仲間が話す） */
+/** とどめの一撃を HP1 で耐え、思い出のカードでだけ倒せる（100階のフローラ） */
+export interface EnemyLastStand {
+  cardId: string;
+  name: string;
+  text: string;
+  /** この記録（フラグ）がある時は、代わりに言う台詞 */
+  altFlag?: string;
+  altText?: string;
+}
+
 export interface EnemyLine {
   /** HP の割合がこれ以下になった時（1 なら戦闘開始時） */
   hpBelow: number;
@@ -306,6 +316,8 @@ export interface EnemyDef {
   enrage?: EnemyEnrage;
   /** 戦闘中の会話（任意） */
   lines?: EnemyLine[];
+  /** とどめを HP1 で耐える */
+  lastStand?: EnemyLastStand;
   /** 初見殺しの特性（ボス戦のボスだけ） */
   traits?: BossTrait[];
   /** 一緒に出る双子（ボス戦でだけ、この敵も同時に出る） */

@@ -919,3 +919,24 @@ describe('ブラインド', () => {
     expect(b.hasTrait('blind')).toBe(false);
   });
 });
+
+describe('100階フローラ：とどめを耐える', () => {
+  it('HP1で耐え、約束の花でだけ倒せる', () => {
+    const gs = newGame(baseStats, ['issen', 'issen', 'issen', 'issen', 'issen']);
+    const c = new Combat(gs, ['boss_flora'], 'boss', 100, new Random(5));
+    c.start();
+    c.takeEvents();
+    const e = c.enemies[0];
+    e.hp = 1;
+    c.player.ap = 9;
+    c.playCard(uidOf(c, 'issen'), 0);
+    expect(e.dead).toBe(false);
+    expect(e.hp).toBe(1);
+    expect(c.hand.some((h) => h.cardId === 'memory_promise')).toBe(true);
+    c.playCard(uidOf(c, 'issen'), 0);
+    expect(e.hp).toBe(1);
+    expect(e.dead).toBe(false);
+    c.playCard(uidOf(c, 'memory_promise'), 0);
+    expect(e.dead).toBe(true);
+  });
+});
