@@ -117,7 +117,7 @@ function buildSpecs(): Spec[] {
     incinerator_keeper: { archetype: 'humanoid', armored: true, weapon: true },
     labcoat_revenant: { archetype: 'humanoid', stitches: true }, praying_corpse: { archetype: 'humanoid' }, specimen7: { archetype: 'humanoid', stitches: true },
     steam_husk: { archetype: 'humanoid' }, hanged_marionette: { archetype: 'humanoid', stitches: true },
-    black_zealot: { archetype: 'humanoid', hooded: true }, boss_vice: { archetype: 'humanoid', armored: true, weapon: true }, boss_abyss_priest: { archetype: 'humanoid', hooded: true },
+    black_zealot: { archetype: 'humanoid', hooded: true }, boss_monolith: { archetype: 'floating', multiEye: true }, boss_abyss_priest: { archetype: 'humanoid', hooded: true },
     boss_stitched_nurse: { archetype: 'humanoid', stitches: true }, boss_writhing_researcher: { archetype: 'humanoid', stitches: true },
     candle_wraith: { archetype: 'floating', candle: true }, eye_swarm: { archetype: 'floating', multiEye: true }, boss_belfry_wraith: { archetype: 'floating' },
     choir_heads: { archetype: 'floating', multiHead: true }, boss_dawn_devourer: { archetype: 'blob', multiEye: true },

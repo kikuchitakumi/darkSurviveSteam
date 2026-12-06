@@ -95,7 +95,7 @@ export const BGM = {
 export type SeKey = keyof typeof SE;
 export type BgmKey = keyof typeof BGM;
 
-/** 月SIDEが始まる階（フローラが死神の姿で戻ってくる50階から） */
+/** 月SIDEが始まる階（モノリスがデッキを入れ替える50階から） */
 export const MOON_SIDE_FLOOR = 50;
 
 /** 塔の探索中の曲（月SIDEでは専用の曲） */
@@ -124,6 +124,6 @@ export const BOSS_BGM: Partial<Record<string, BgmKey>> = {
   boss_abyss_priest: 'bgm_boss_queens2', // 80F
   boss_tower_heart: 'bgm_boss', // 90F
   boss_flora: 'bgm_boss_final', // 100F 最終ボス
-  boss_vice: 'bgm_boss_brains', // 101F 裏ボス
+  boss_monolith: 'bgm_boss_brains', // 101F 裏ボス
   boss_dawn_devourer: 'bgm_boss_queens', // 90階台の「かつてのボス」（100階の曲は、フローラ戦だけで使う）
 };

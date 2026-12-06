@@ -445,8 +445,8 @@ describe('101階の裏ボス', () => {
   it('裏ボスのデータと会話が揃っていて、戦闘を始められる', () => {
     expect(getEvent('story_vice_pre').choices.length).toBeGreaterThan(0);
     expect(getEvent('story_vice_end').choices.length).toBeGreaterThan(0);
-    const { c } = setup(fill('block'), ['boss_vice']);
-    expect(c.enemies[0].def.id).toBe('boss_vice');
+    const { c } = setup(fill('block'), ['boss_monolith']);
+    expect(c.enemies[0].def.id).toBe('boss_monolith');
     expect(c.intentOf(c.enemies[0])).not.toBeNull();
   });
 });

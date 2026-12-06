@@ -308,12 +308,14 @@ export class GameController {
         if (route === 'boss' && gs.data.floor >= BALANCE.MAX_FLOOR) {
           // フローラを倒したあとの、エンディングの会話
           await runEvent(this, getEvent('story_ending'));
-          // 条件を満たしていれば、101階の裏ボス ヴァイスが立ちはだかる
-          if (gs.secretBossUnlocked) {
+          // 条件を満たしていれば、101階の裏ボス モノリスが立ちはだかる。満たさなければ、塔の輪廻のエンディング
+          if (!gs.secretBossUnlocked) {
+            await runEvent(this, getEvent('story_loop_end'));
+          } else {
             gs.data.floor = BALANCE.MAX_FLOOR + 1;
             this.save();
             await runEvent(this, getEvent('story_vice_pre'));
-            const rv = await runBattle(this, 'boss', ['boss_vice']);
+            const rv = await runBattle(this, 'boss', ['boss_monolith']);
             if (rv === 'lost') return 'lost';
             await runEvent(this, getEvent('story_vice_end'));
           }

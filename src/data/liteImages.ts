@@ -93,6 +93,7 @@ export const LITE_IMAGES: ReadonlySet<string> = new Set([
   'images/enemies/boss_flesh_warden.png',
   'images/enemies/boss_flora.png',
   'images/enemies/boss_iron_executioner.png',
+  'images/enemies/boss_monolith.png',
   'images/enemies/boss_parasite_mother.png',
   'images/enemies/boss_stitched_nurse.png',
   'images/enemies/boss_tower_heart.png',
