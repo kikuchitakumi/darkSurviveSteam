@@ -83,6 +83,8 @@ export async function showRewards(lines: RewardLine[], cardChoices: string[], nu
       Array.from(cards.children).forEach((c) => c.classList.toggle('dimmed', !!el && c !== el));
       confirmBar.classList.toggle('visible', !!el);
       skipBar.classList.toggle('hidden', !!el);
+      // 拡大中は、報酬の一覧やほかのカードに重ならないよう隠す
+      panel.classList.toggle('focusing', !!el);
       if (!el) return;
       Audio.play('se_hover', { volume: 0.6 });
       // カードを画面中央へ寄せて大きく見せる（ステージ座標に換算して動かす）
@@ -90,8 +92,9 @@ export async function showRewards(lines: RewardLine[], cardChoices: string[], nu
       const c = el.getBoundingClientRect();
       const p = panel.getBoundingClientRect();
       const dx = (p.left + p.width / 2 - (c.left + c.width / 2)) / k;
+      const dy = (p.top + p.height / 2 - (c.top + c.height / 2)) / k;
       el.classList.add('focused');
-      el.style.transform = `translate(${dx}px, -10px) scale(1.65)`;
+      el.style.transform = `translate(${dx}px, ${dy}px) scale(1.5)`;
     };
     const confirmBar = h('div.reward-confirm', {}, [
       button(t('reward.confirmCard'), () => focused && choose(focused, focused.dataset.cardId!), { cls: 'primary', se: 'se_card_play' }),

@@ -178,7 +178,8 @@
 /* 拡大して見ている間：他のカードは暗くし、下に「選ぶ／戻る」を出す */
 .reward-card.focused { z-index: 5; cursor: default; }
 .reward-card.focused .card-tilt { box-shadow: 0 0 0 3px var(--c-gold-bright), 0 0 60px rgba(255, 200, 80, 0.8); }
-.reward-card.dimmed { opacity: 0.25; }
+.reward-card.dimmed { opacity: 0; pointer-events: none; }
+.reward-panel.focusing .reward-list, .reward-panel.focusing .reward-subtitle { opacity: 0; transition: opacity 0.2s; }
 .reward-confirm { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); display: none; gap: 24px; z-index: 6; }
 .reward-confirm.visible { display: flex; }
 
