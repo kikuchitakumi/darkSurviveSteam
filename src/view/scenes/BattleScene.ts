@@ -342,7 +342,9 @@ export class BattleScene {
     if (it.damage !== undefined) {
       // 攻撃が複数ある時は、「5・5」のように分けて見せる
       const nums = (it.parts ?? []).filter((p) => p.kind === 'attack').map((p) => p.amount ?? 0);
-      v.intent.append(h('span.intent-num', {}, (nums.length ? nums : [it.damage]).join('・')));
+      // 1つずつ独立した札にして、横に並べる
+      const list = nums.length ? nums : [it.damage];
+      v.intent.append(h('div.intent-nums', {}, list.map((n) => h('span.intent-num', {}, String(n)))));
     }
     else {
       const blk = it.parts?.find((p) => p.kind === 'block');
