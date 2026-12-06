@@ -222,6 +222,20 @@ describe('戦闘：新カードの効果', () => {
     expect(c.enemies[0].statuses.curse).toBeUndefined();
   });
 
+  it('筋力は攻撃力参照の攻撃に、魔力強化は魔力参照の攻撃にだけ乗る', () => {
+    const { c } = setup(fill('block'));
+    const atk = { amount: 0, scale: 'atk' as const, mult: 1 };
+    const mag = { amount: 0, scale: 'mag' as const, mult: 1 };
+    const atk0 = c.calcPlayerDamage(atk, null);
+    const mag0 = c.calcPlayerDamage(mag, null);
+    c.player.statuses.strength = 2;
+    expect(c.calcPlayerDamage(atk, null)).toBe(atk0 + 2);
+    expect(c.calcPlayerDamage(mag, null)).toBe(mag0);
+    c.player.statuses.spellPower = 3;
+    expect(c.calcPlayerDamage(atk, null)).toBe(atk0 + 2);
+    expect(c.calcPlayerDamage(mag, null)).toBe(mag0 + 3);
+  });
+
   it('積年の恨み：現在のターン数だけ呪い', () => {
     const { c } = setup(fill('grudge'));
     c.playCard(c.hand[0].uid, 0);

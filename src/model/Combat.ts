@@ -360,13 +360,15 @@ export class Combat {
     return (f.amount ?? 0) + mult * this.sourceValue(scale) * (f.xMult ? x : 1);
   }
 
-  /** プレイヤーの攻撃1回あたりのダメージ（クリティカル前）。筋力などの「ダメージ増加」はカードの攻撃全てに乗る */
+  /** プレイヤーの攻撃1回あたりのダメージ（クリティカル前）。筋力は魔力を参照しない攻撃に、魔力強化は魔力を参照する攻撃に乗る */
   calcPlayerDamage(f: ValueFormula, targetIndex: number | null, fromItem = false, x = this.currentX): number {
     const s = this.player.statuses;
     let dmg = this.formulaValue(f, fromItem ? 'none' : 'atk', x);
-    if (!fromItem) dmg += (s.strength ?? 0) + (s.turnStrength ?? 0);
-    // 魔力強化は、魔力を参照する攻撃にだけ乗る
-    if (!fromItem && f.scale === 'mag') dmg += s.spellPower ?? 0;
+    // 筋力・奮起は、魔力を参照しない攻撃にだけ乗る。魔力を参照する攻撃には、魔力強化が乗る
+    if (!fromItem) {
+      if (f.scale === 'mag') dmg += s.spellPower ?? 0;
+      else dmg += (s.strength ?? 0) + (s.turnStrength ?? 0);
+    }
     if ((s.weak ?? 0) > 0) dmg *= BALANCE.WEAK_MULTIPLIER;
     const t = targetIndex !== null ? this.enemies[targetIndex] : null;
     if (t && (t.statuses.vulnerable ?? 0) > 0) dmg *= BALANCE.VULNERABLE_MULTIPLIER;

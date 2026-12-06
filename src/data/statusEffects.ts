@@ -26,7 +26,7 @@ export const STATUS_EFFECTS: Record<StatusId, StatusDef> = {
   strength: {
     id: 'strength',
     name: '筋力',
-    description: '攻撃のダメージが {n} 増加する（筋力）。',
+    description: '攻撃力を参照する攻撃のダメージが {n} 増加する（筋力。魔力の攻撃には乗らない）。',
     polarity: 'buff',
     decay: 'none',
     icon: 'images/ui/status_strength.png',
@@ -42,7 +42,7 @@ export const STATUS_EFFECTS: Record<StatusId, StatusDef> = {
   turnStrength: {
     id: 'turnStrength',
     name: '奮起',
-    description: 'このターン、攻撃ダメージが {n} 増加する。',
+    description: 'このターン、攻撃力を参照する攻撃のダメージが {n} 増加する。',
     polarity: 'buff',
     decay: 'removeTurnEnd',
     icon: 'images/ui/status_turnStrength.png',
