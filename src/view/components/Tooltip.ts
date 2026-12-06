@@ -25,7 +25,7 @@ export function initTooltip(stage: HTMLElement, scaleFn: () => number): void {
 
 export type TipContent = string | { title: string; body?: string; footer?: string };
 
-export function showTip(target: Element, content: TipContent): void {
+export function showTip(target: Element, content: TipContent, side: 'top' | 'left' = 'top'): void {
   if (!tipEl || !stageEl) return;
   tipTarget = target;
   tipEl.innerHTML = '';
@@ -43,7 +43,12 @@ export function showTip(target: Element, content: TipContent): void {
   const th = tipEl.offsetHeight;
   let x = (r.left - sr.left) / s + r.width / s / 2 - tw / 2;
   let y = (r.top - sr.top) / s - th - 12;
-  if (y < 80) y = (r.bottom - sr.top) / s + 12;
+  if (side === 'left') {
+    // 対象の左側に、上端をそろえて出す（足りなければ右側）
+    x = (r.left - sr.left) / s - tw - 14;
+    y = (r.top - sr.top) / s + 20;
+    if (x < 10) x = (r.right - sr.left) / s + 14;
+  } else if (y < 80) y = (r.bottom - sr.top) / s + 12;
   x = Math.max(10, Math.min(1920 - tw - 10, x));
   y = Math.max(10, Math.min(1080 - th - 10, y));
   tipEl.style.left = `${x}px`;

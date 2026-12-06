@@ -34,9 +34,9 @@ import { animate, button, clear, h, img, wait } from '../dom';
 import { ui } from '../ui';
 import { LITE_MODE } from '@/core/device';
 import { createCardEl, updateCardCost, updateCardNumbers } from '../components/CardView';
-import { attachTooltip } from '../components/Tooltip';
+import { attachTooltip, hideTip, showTip } from '../components/Tooltip';
 import { isModalOpen } from '../components/Modal';
-import { enemyDesc, enemyName, itemName, statusDesc, statusName } from '../text';
+import { cardKeywords, enemyDesc, enemyName, itemName, statusDesc, statusName } from '../text';
 import { showPile } from '../panels/DeckViewer';
 import type { AmbientKind } from '../effects/Particles';
 import type { BattleWorld } from '../three/BattleWorld';
@@ -570,10 +570,19 @@ ${t('status.turnsLeft', { n: turns })}` : '') }));
       this.hoveredCard = uid;
       Audio.play('se_hover', { volume: 0.6 });
       this.layoutHand();
+      // 呪いなどの特殊な効果は、カードの左に、用語の説明を出す（カードが持ち上がるのを待ってから）
+      const kws = cardKeywords(getCard(this.cardIdOf(uid)));
+      if (kws.length) {
+        window.setTimeout(() => {
+          if (this.hoveredCard !== uid) return;
+          showTip(el, { title: t('card.keywords'), body: kws.map((k) => `【${k.name}】${k.desc}`).join('\n') }, 'left');
+        }, 230);
+      }
     });
     el.addEventListener('pointerleave', (e) => {
       if (e.pointerType === 'touch') return;
       if (this.hoveredCard === uid) this.hoveredCard = null;
+      hideTip();
       this.layoutHand();
     });
     el.addEventListener('pointerdown', (e) => {
