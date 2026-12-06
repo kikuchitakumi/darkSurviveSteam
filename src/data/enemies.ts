@@ -32,6 +32,9 @@ const buff = (id: string, name: string, status: StatusId, amount: number, weight
   id, name, intent: 'buff', weight, effects: [{ kind: 'status', status, amount, target: 'self' }],
 });
 
+/** 1回の行動で複数のことをする（例：攻撃→攻撃、攻撃→防御、攻撃→状態異常） */
+const combo = (id: string, name: string, intent: EnemyActionDef['intent'], effects: EnemyActionDef['effects'], weight = 1): EnemyActionDef => ({ id, name, intent, weight, effects });
+
 export const ENEMIES: EnemyDef[] = [
   // =========================================================
   // ゾーン1（1F～20F）：塔の下層・地下牢
@@ -39,17 +42,17 @@ export const ENEMIES: EnemyDef[] = [
   {
     id: 'rot_rat', name: '腐肉ネズミ', description: '腐った肉を好む巨大なネズミ。群れで現れる。',
     kind: 'normal', zones: [1], hp: 9, pattern: 'random', image: 'images/enemies/enemy_rot_rat.png', scale: 0.75,
-    actions: [atk('bite', '噛みつき', 3, 1, 3), debuff('disease', '病原菌', 'weak', 1, 1)],
+    actions: [atk('bite', '噛みつき', 3, 1, 3), debuff('disease', '病原菌', 'weak', 1, 1), combo('frenzy', '乱れ噛み', 'attack', [{ kind: 'attack', amount: 2 }, { kind: 'attack', amount: 2 }], 2)],
   },
   {
     id: 'crawler', name: '這いずる者', description: '下半身を失ってなお、獲物を求めて這い回る。',
     kind: 'normal', zones: [1], hp: 14, pattern: 'cycle', image: 'images/enemies/enemy_crawler.png',
-    actions: [atk('grab', '掴みかかる', 4), atk('bite', '喰らいつく', 6), blk('crouch', 'うずくまる', 4)],
+    actions: [atk('grab', '掴みかかる', 4), combo('rend', '掴んで噛む', 'attack', [{ kind: 'attack', amount: 3 }, { kind: 'attack', amount: 4 }]), blk('crouch', 'うずくまる', 4)],
   },
   {
     id: 'rusted_sentry', name: '錆びた番兵', description: '塔を守る為に作られた機械仕掛けの兵士。',
     kind: 'normal', zones: [1, 2], hp: 16, pattern: 'cycle', image: 'images/enemies/enemy_rusted_sentry.png',
-    actions: [blk('guard', '防御態勢', 5), atk('halberd', '斧槍の一撃', 7)],
+    actions: [blk('guard', '防御態勢', 5), atk('halberd', '斧槍の一撃', 7), combo('shield_bash', '盾打ち', 'attack', [{ kind: 'attack', amount: 5 }, { kind: 'block', amount: 5 }])],
   },
   {
     id: 'iron_jailer', name: '鉄仮面の看守', description: '囚人を拷問し続けた看守の成れの果て。',
@@ -80,7 +83,7 @@ export const ENEMIES: EnemyDef[] = [
   {
     id: 'labcoat_revenant', name: '白衣の亡者', description: '実験の記録を探し続ける研究者の亡霊。',
     kind: 'normal', zones: [2, 3], hp: 13, pattern: 'cycle', image: 'images/enemies/enemy_labcoat_revenant.png',
-    actions: [debuff('inject', '注射', 'weak', 2), atk('scalpel', 'メス', 3, 2), blk('notes', '記録を守る', 5)],
+    actions: [debuff('inject', '注射', 'weak', 2), atk('scalpel', 'メス', 3, 2), blk('notes', '記録を守る', 5), combo('dissect', '解剖', 'attack', [{ kind: 'attack', amount: 3 }, { kind: 'attack', amount: 3 }, { kind: 'status', status: 'weak', amount: 1, target: 'player' }])],
   },
   {
     id: 'failed_chimera', name: '失敗作キメラ', description: '複数の生物を継ぎ接ぎした失敗作。制御不能。',
@@ -111,6 +114,7 @@ export const ENEMIES: EnemyDef[] = [
     actions: [
       { id: 'hymn', name: '狂信の讃歌', intent: 'buff', effects: [{ kind: 'status', status: 'strength', amount: 2, target: 'allAllies' }] },
       atk('sacrifice_knife', '生贄の刃', 7),
+      combo('dark_rite_small', '暗い祈り', 'special', [{ kind: 'attack', amount: 4 }, { kind: 'status', status: 'strength', amount: 1, target: 'self' }]),
     ],
   },
   {

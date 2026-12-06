@@ -104,7 +104,8 @@ export class BattleScene {
   private hoveredCard: string | null = null;
   /** タッチ操作：タップで拡大表示中のカード（上へスワイプで使用） */
   private focusedCard: string | null = null;
-  private choosing: { count: number; picked: Set<string>; candidates: string[]; resolve: (uids: string[]) => void } | null = null;
+  private choosing: { count: number; picked: Set<string>; candidates: string[]; resolve: (uids: string[] | null) => void; cancelable: boolean } | null = null;
+  private choiceCancelBtn: HTMLElement | null = null;
   private keyHandler: (e: KeyboardEvent) => void;
   private moveHandler: (e: PointerEvent) => void;
 
@@ -318,7 +319,7 @@ export class BattleScene {
     setTimeout(() => (v.hpLag.style.width = `${pct}%`), 380);
     v.hpText.textContent = `${s.hp} / ${s.maxHp}`;
     this.renderBlock(v.block, s.block);
-    this.renderStatuses(v.statuses, s.statuses);
+    this.renderStatuses(v.statuses, s.statuses, this.combat.curseTurnsOf({ side: 'enemy', index }));
   }
 
   private renderIntent(index: number): void {
@@ -335,7 +336,11 @@ export class BattleScene {
     v.intent.dataset.type = it.type;
     v.intent.append(img(IMAGES.intent[it.type]));
     // 攻撃・防御は、アイコンの右下に大きく数字を出す
-    if (it.damage !== undefined) v.intent.append(h('span.intent-num', {}, `${it.damage}${(it.hits ?? 1) > 1 ? `×${it.hits}` : ''}`));
+    if (it.damage !== undefined) {
+      // 攻撃が複数ある時は、「5・5」のように分けて見せる
+      const nums = (it.parts ?? []).filter((p) => p.kind === 'attack').map((p) => p.amount ?? 0);
+      v.intent.append(h('span.intent-num', {}, (nums.length ? nums : [it.damage]).join('・')));
+    }
     else {
       const blk = it.parts?.find((p) => p.kind === 'block');
       if (blk?.amount !== undefined) v.intent.append(h('span.intent-num.is-block', {}, String(blk.amount)));
@@ -376,7 +381,7 @@ export class BattleScene {
     this.player.hpText.textContent = `${s.hp} / ${s.maxHp}`;
     this.player.hpFill.classList.toggle('low', pct <= 30);
     this.renderBlock(this.player.block, s.block);
-    this.renderStatuses(this.player.statuses, s.statuses);
+    this.renderStatuses(this.player.statuses, s.statuses, this.combat.curseTurnsOf({ side: 'player' }));
     ui.hud.showHp(s.hp, s.maxHp);
     ui.stage.setLowHp(pct <= 25 && s.hp > 0);
     this.updateForecast();
@@ -392,7 +397,7 @@ export class BattleScene {
       if (!cl.contains('visible') || cl.contains('used') || cl.contains('acting')) return;
       const e = this.combat.enemies[i];
       const it = e ? this.combat.intentOf(e) : null;
-      if (it?.damage !== undefined) incoming += it.damage * (it.hits ?? 1);
+      if (it?.totalDamage) incoming += it.totalDamage;
     });
     const loss = Math.min(s.hp, Math.max(0, incoming - s.block));
     const f = this.player;
@@ -417,13 +422,16 @@ export class BattleScene {
     el.querySelector('span')!.textContent = String(block);
   }
 
-  private renderStatuses(el: HTMLElement, st: StatusMap): void {
+  private renderStatuses(el: HTMLElement, st: StatusMap, curseTurns = 0): void {
     clear(el);
     for (const [k, v] of Object.entries(st) as [StatusId, number][]) {
       if (!v) continue;
       const def = STATUS_EFFECTS[k];
-      const icon = h(`div.status-icon.${def.polarity}`, {}, [img(def.icon), h('span', {}, k === 'stun' ? '' : String(v))]);
-      attachTooltip(icon, () => ({ title: statusName(k), body: statusDesc(k, v) }));
+      // 呪いは、残りターン数も見せる（アイコンの左下の「3T」と、説明文）
+      const turns = k === 'curse' && curseTurns > 0 ? curseTurns : 0;
+      const icon = h(`div.status-icon.${def.polarity}`, {}, [img(def.icon), h('span', {}, k === 'stun' ? '' : String(v)), turns ? h('i.status-turns', {}, `${turns}T`) : null]);
+      attachTooltip(icon, () => ({ title: statusName(k), body: statusDesc(k, v) + (turns ? `
+${t('status.turnsLeft', { n: turns })}` : '') }));
       el.append(icon);
     }
   }
@@ -785,14 +793,32 @@ export class BattleScene {
   }
 
   // ---- 手札から廃棄するカードを選ぶ ----
-  chooseFromHand(p: PendingChoice): Promise<string[]> {
+  /** cancelable = true の時は「戻る」で選ばずに戻れる（その時は null を返す） */
+  chooseFromHand(p: PendingChoice, cancelable = false): Promise<string[] | null> {
     return new Promise((resolve) => {
-      this.choosing = { count: p.count, picked: new Set(), candidates: p.candidates, resolve };
+      this.choosing = { count: p.count, picked: new Set(), candidates: p.candidates, resolve, cancelable };
       this.root.classList.add('is-choosing');
+      if (cancelable) {
+        this.choiceCancelBtn = button(t('battle.cancelChoice'), () => this.cancelChoice(), { se: 'se_cancel', cls: 'choice-cancel' });
+        this.root.append(this.choiceCancelBtn);
+      }
       this.hintEl.textContent = p.kind === 'reduceCost' ? t('battle.selectReduceCost') : t('battle.selectExhaust', { n: p.count });
       this.hintEl.classList.add('visible');
       this.layoutHand();
     });
+  }
+
+  /** 選択の途中で「戻る」 */
+  private cancelChoice(): void {
+    const ch = this.choosing;
+    if (!ch?.cancelable) return;
+    this.choosing = null;
+    this.root.classList.remove('is-choosing');
+    this.hintEl.classList.remove('visible');
+    this.choiceCancelBtn?.remove();
+    this.choiceCancelBtn = null;
+    this.layoutHand();
+    ch.resolve(null);
   }
 
   private toggleChoice(uid: string): void {
@@ -806,6 +832,8 @@ export class BattleScene {
       this.choosing = null;
       this.root.classList.remove('is-choosing');
       this.hintEl.classList.remove('visible');
+      this.choiceCancelBtn?.remove();
+      this.choiceCancelBtn = null;
       ch.resolve([...ch.picked]);
     }
   }
@@ -819,7 +847,8 @@ export class BattleScene {
   private onKey(e: KeyboardEvent): void {
     if (isModalOpen()) return;
     if (e.key === 'Escape') {
-      this.cancelTargeting();
+      if (this.choosing?.cancelable) this.cancelChoice();
+      else this.cancelTargeting();
       return;
     }
     if (this.busy) return;

@@ -82,11 +82,18 @@ export async function runBattle(ctx: GameController, kind: BattleKind, enemyIds?
     // ---- カードを使う ----
     scene.onPlayCard = async (uid, target) => {
       if (scene.busy || finished) return;
+      // 選択が必要なカードは、使う前に選ばせる。「戻る」を押したら、カードは使わずに手札へ戻る
+      const pre = combat.canPlay(uid).ok ? combat.choiceFor(uid) : null;
+      let preChoice: string[] | null = null;
+      if (pre) {
+        preChoice = await scene.chooseFromHand(pre, true);
+        if (preChoice === null) return;
+      }
       const r = combat.playCard(uid, target);
       if (r === 'invalid') return;
       await scene.play(combat.takeEvents());
       if (r === 'needChoice' && combat.pending) {
-        const picked = await scene.chooseFromHand(combat.pending);
+        const picked = preChoice ?? (await scene.chooseFromHand(combat.pending)) ?? [];
         combat.resolveChoice(picked);
         await scene.play(combat.takeEvents());
       }

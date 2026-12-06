@@ -344,6 +344,44 @@ describe('戦闘：新カードの効果', () => {
   });
 });
 
+describe('敵の行動表示・選択のカード', () => {
+  it('攻撃が複数ある行動は、攻撃を1つずつ別の行動として返し、合計ダメージも出す', () => {
+    const { c } = setup(fill('block'), ['crawler']);
+    const e = c.enemies[0];
+    e.nextAction = e.def.actions.find((a) => a.id === 'rend')!;
+    const it = c.intentOf(e)!;
+    expect(it.parts!.filter((p) => p.kind === 'attack')).toHaveLength(2);
+    expect(it.totalDamage).toBe(it.parts!.reduce((s, p) => s + (p.amount ?? 0), 0));
+    e.nextAction = e.def.actions.find((a) => a.id === 'grab')!;
+    expect(c.intentOf(e)!.parts).toHaveLength(1);
+  });
+
+  it('選択のカード：使う前に選ぶ候補が分かり、自分自身は候補に入らない', () => {
+    const { c } = setup(['selection', ...fill('block', 11)]);
+    const uid = uidOf(c, 'selection');
+    const pre = c.choiceFor(uid)!;
+    expect(pre.kind).toBe('reduceCost');
+    expect(pre.candidates).not.toContain(uid);
+    expect(pre.candidates.length).toBeGreaterThan(1);
+    const target = pre.candidates[0];
+    const before = c.costOf(target);
+    expect(c.playCard(uid, null)).toBe('needChoice');
+    c.resolveChoice([target]);
+    expect(c.costOf(target)).toBe(Math.max(0, before - 1));
+    expect(c.choiceFor(c.hand[0].uid)).toBeNull();
+  });
+
+  it('呪いの残りターン数が分かる', () => {
+    const { c } = setup(fill('curse_flame'), ['rusted_sentry']);
+    c.enemies[0].hp = c.enemies[0].maxHp = 999;
+    expect(c.curseTurnsOf({ side: 'enemy', index: 0 })).toBe(0);
+    c.playCard(c.hand[0].uid, 0);
+    expect(c.curseTurnsOf({ side: 'enemy', index: 0 })).toBe(3);
+    c.endTurn();
+    expect(c.curseTurnsOf({ side: 'enemy', index: 0 })).toBe(2);
+  });
+});
+
 describe('塔の加護・物語', () => {
   it('塔の加護：戦闘開始時の状態とステータス補正が付く', () => {
     const { gs } = setup(fill('block'));

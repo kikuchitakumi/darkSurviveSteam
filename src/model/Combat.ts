@@ -104,6 +104,7 @@ export interface IntentPreview {
   name: string;
   damage?: number;
   hits?: number;
+  totalDamage?: number;
   parts?: IntentPart[];
 }
 
@@ -256,6 +257,27 @@ export class Combat {
     return this.runCardEffects(card, def, def.effects, target);
   }
 
+  /**
+   * カードを使う「前」に、選択（廃棄・コスト減）が必要か調べる。
+   * 選択が最初の効果の時だけ、使う前に選ばせられる（戻れるようにするため）。
+   */
+  choiceFor(uid: string): PendingChoice | null {
+    const card = this.hand.find((h) => h.uid === uid);
+    if (!card) return null;
+    const eff = getCard(card.cardId).effects[0];
+    const others = this.hand.filter((h) => h.uid !== uid);
+    if (eff?.kind === 'exhaustChoice') {
+      if (others.length === 0 || others.length <= eff.amount) return null;
+      return { kind: 'exhaustFromHand', count: eff.amount, candidates: others.map((h) => h.uid) };
+    }
+    if (eff?.kind === 'reduceCostChoice') {
+      const candidates = others.filter((h) => getCard(h.cardId).cost !== 'X').map((h) => h.uid);
+      if (candidates.length <= 1) return null;
+      return { kind: 'reduceCost', count: 1, candidates, amount: eff.amount };
+    }
+    return null;
+  }
+
   /** 選択待ち（手札から廃棄）の決定 */
   resolveChoice(uids: string[]): void {
     if (!this.pending || !this.resume) return;
@@ -402,18 +424,22 @@ export class Combat {
     if (e.dead || !e.nextAction) return null;
     if ((e.statuses.stun ?? 0) > 0) return { type: 'stun', name: '封印' };
     const a = e.nextAction;
-    const atk = a.effects.find((x) => x.kind === 'attack') as { amount: number; hits?: number } | undefined;
+    // 攻撃は、回数ぶん別々の行動として並べる（「攻撃2回」ではなく「攻撃・攻撃」）
+    const parts = a.effects.flatMap((x): IntentPart[] => {
+      if (x.kind === 'attack') return Array.from({ length: x.hits ?? 1 }, () => ({ kind: 'attack' as const, amount: this.calcEnemyDamage(e, x.amount), hits: 1 }));
+      if (x.kind === 'status') return [{ kind: 'status', status: x.status, amount: x.amount, target: x.target }];
+      if (x.kind === 'summon') return [{ kind: 'summon' }];
+      return [{ kind: x.kind, amount: x.amount, target: x.target }];
+    });
+    const attacks = parts.filter((p) => p.kind === 'attack');
     return {
       type: a.intent,
       name: a.name,
-      damage: atk ? this.calcEnemyDamage(e, atk.amount) : undefined,
-      hits: atk ? atk.hits ?? 1 : undefined,
-      parts: a.effects.map((x): IntentPart => {
-        if (x.kind === 'attack') return { kind: 'attack', amount: this.calcEnemyDamage(e, x.amount), hits: x.hits ?? 1 };
-        if (x.kind === 'status') return { kind: 'status', status: x.status, amount: x.amount, target: x.target };
-        if (x.kind === 'summon') return { kind: 'summon' };
-        return { kind: x.kind, amount: x.amount, target: x.target };
-      }),
+      damage: attacks.length ? attacks[0].amount : undefined,
+      hits: attacks.length || undefined,
+      /** 攻撃の合計ダメージ（予想ダメージの計算用） */
+      totalDamage: attacks.reduce((sum, p) => sum + (p.amount ?? 0), 0),
+      parts,
     };
   }
 
@@ -696,6 +722,11 @@ export class Combat {
     // 呪いは付与のたびに残りターンを3に戻し、数は加算される
     if (status === 'curse' && amount > 0) this.curseTurns.set(this.refKey(r), BALANCE.CURSE_TURNS);
     this.emit({ t: 'status', target: r, status, delta: amount, total: s[status] ?? 0 });
+  }
+
+  /** 呪いの残りターン数（呪いが無ければ 0）。画面表示用 */
+  curseTurnsOf(r: Ref): number {
+    return (this.statusesOf(r).curse ?? 0) > 0 ? this.curseTurns.get(this.refKey(r)) ?? BALANCE.CURSE_TURNS : 0;
   }
 
   /** 呪いの残りターン（付与した対象ごと） */
