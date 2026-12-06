@@ -242,6 +242,15 @@ export class BattleScene {
     const block = h('div.block-badge.small', {}, [img(IMAGES.icon.block), h('span')]);
     const statuses = h('div.status-row.small');
     const intent = h('div.intent');
+    // 背の高い敵（ボスなど）は、行動の表示が上の HUD に隠れるので、体の上のほうに重ねて出す
+    const spriteTop = ENEMY_FOOT_Y - height;
+    const MIN_INTENT_TOP = 120;
+    const INTENT_NEED = 150;
+    if (spriteTop - INTENT_NEED < MIN_INTENT_TOP) {
+      intent.style.bottom = 'auto';
+      intent.style.marginBottom = '0';
+      intent.style.top = `${MIN_INTENT_TOP - spriteTop}px`;
+    }
     const el = h(`div.enemy.enemy-${e.def.kind}`, { dataset: { index: String(e.index) } }, [
       h('div.enemy-shadow'),
       intent,
