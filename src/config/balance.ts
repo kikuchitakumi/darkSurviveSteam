@@ -31,6 +31,8 @@ export const BALANCE = {
   TALENT_ROLL_MAX: 12,
   /** 振り直しできる回数（最初の1回のみ） */
   STAT_REROLLS: 1,
+  /** 最初のステータス抽選のあとに、自由に振れるポイント */
+  START_STAT_POINTS: 5,
   /** 初期所持金 */
   START_GOLD: 100,
   /** 金持ちの才能（1%）が覚醒した時の初期所持金 */

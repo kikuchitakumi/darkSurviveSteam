@@ -195,6 +195,9 @@ export class GameController {
     const meta = Storage.loadMeta();
     meta.totalRuns++;
     Storage.saveMeta(meta);
+    // 最初に、好きなステータスへ振れるポイントをもらう（「あとで振る」も可）
+    this.gs.data.statPoints += BALANCE.START_STAT_POINTS;
+    await openStatusPanel(this.gs);
     this.save();
   }
 
