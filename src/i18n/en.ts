@@ -144,6 +144,7 @@ export const en: Partial<Record<I18nKey, string>> & Record<string, string> = {
   'reward.item': 'Item: {name}',
   'reward.itemFull': 'No room for {name}',
   'status.turnsLeft': '{n} turns left',
+  'status.bonusHint': 'Blue number: bonus from equipment and boons (already included in the total)',
   'boon.section': 'Boons of the Tower',
   'boon.title': 'Shrine of the Tower',
   'boon.text0': 'A small shrine stands beyond the stairs. Only those who defeated a boss may pray here.',

@@ -179,6 +179,7 @@ export const ja = {
   'reward.item': 'アイテム：{name}',
   'reward.itemFull': 'アイテムがいっぱいで {name} を持てなかった',
   'status.turnsLeft': '残り {n} ターン',
+  'status.bonusHint': '青い数字：装備・塔の加護による補正（合計に含まれている）',
   'boon.section': '塔の加護',
   'boon.title': '塔の加護の祠',
   'boon.text0': '階段の先に、小さな祠があった。ボスを倒した者だけが、ここで祈りを捧げられるという。',

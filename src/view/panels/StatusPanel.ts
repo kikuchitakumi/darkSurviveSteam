@@ -50,7 +50,7 @@ export function openStatusPanel(gs: GameState, opts: { levelUp?: number[] } = {}
         h('div.stat-val', {}, [
           String(base + alloc[k]),
           alloc[k] ? h('span.stat-add', {}, ` (+${alloc[k]})`) : null,
-          bonus ? h(`span.stat-bonus${bonus < 0 ? '.neg' : ''}`, {}, ` ${bonus > 0 ? '+' : ''}${bonus}`) : null,
+          bonus ? h(`span.stat-bonus${bonus < 0 ? '.neg' : ''}`, { title: t('status.bonusHint') }, ` ${bonus > 0 ? '+' : ''}${bonus}`) : null,
         ]),
         h('div.stat-ctrl', {}, gs.data.statPoints > 0 ? [
           button('－', () => { if (alloc[k] > 0) { alloc[k]--; render(); } }, { cls: 'mini', disabled: alloc[k] <= 0, se: 'se_cancel' }),
