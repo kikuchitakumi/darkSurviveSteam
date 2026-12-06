@@ -85,7 +85,7 @@ export const BALANCE = {
     else if (newLevel >= 40) p = 4;
     else if (newLevel >= 20) p = 3;
     // レベル10刻みのボーナス
-    if (newLevel % 10 === 0) p += 5;
+    if (newLevel % 10 === 0) p += 3;
     return p;
   },
 
@@ -93,9 +93,9 @@ export const BALANCE = {
   // 敵の強さ
   // ---------------------------------------------------------
   /** 敵のHP倍率 = 1 + (階 - 1) × ENEMY_HP_SCALE_PER_FLOOR */
-  ENEMY_HP_SCALE_PER_FLOOR: 0.09,
+  ENEMY_HP_SCALE_PER_FLOOR: 0.12,
   /** 敵の攻撃・ブロック倍率 = 1 + (階 - 1) × ENEMY_DMG_SCALE_PER_FLOOR */
-  ENEMY_DMG_SCALE_PER_FLOOR: 0.06,
+  ENEMY_DMG_SCALE_PER_FLOOR: 0.08,
   /**
    * 強敵（危険）は通常の何倍か（仕様：そのフロアの敵の倍の強さ）
    * HP は2倍、攻撃・ブロックは1.5倍にして「総合的に約2倍の強さ」に調整。
@@ -168,6 +168,10 @@ export const BALANCE = {
   // ---------------------------------------------------------
   // ろうそく（10F以降、塔を登るのに必要。0になると死ぬ）
   // ---------------------------------------------------------
+  /** 防御（シールド）が強すぎたので、カードで得るシールドの倍率 */
+  BLOCK_MULT: 0.65,
+  /** 魔力が強すぎたので、魔力を参照する攻撃の倍率 */
+  MAG_DAMAGE_MULT: 0.8,
   /** 日と月：ダメージの倍率 */
   CELESTIAL: { WEAK: 0.5, STRONG: 1.5 },
   CANDLE: {

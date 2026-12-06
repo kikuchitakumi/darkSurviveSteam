@@ -98,11 +98,11 @@ describe('初期状態', () => {
 });
 
 describe('レベルアップ', () => {
-  it('レベルごとのステータスポイント（2 / Lv20〜3 / Lv40〜4 / Lv50〜5 / 10の倍数で+5）', () => {
+  it('レベルごとのステータスポイント（2 / Lv20〜3 / Lv40〜4 / Lv50〜5 / 10の倍数で+3）', () => {
     expect(BALANCE.statPointsForLevel(2)).toBe(2);
-    expect(BALANCE.statPointsForLevel(10)).toBe(7);
+    expect(BALANCE.statPointsForLevel(10)).toBe(5);
     expect(BALANCE.statPointsForLevel(21)).toBe(3);
-    expect(BALANCE.statPointsForLevel(40)).toBe(9);
+    expect(BALANCE.statPointsForLevel(40)).toBe(7);
     expect(BALANCE.statPointsForLevel(55)).toBe(5);
   });
   it('経験値でレベルが上がり、ポイントを割り振れる（上限99）', () => {
@@ -162,16 +162,17 @@ describe('戦闘：新カードの効果', () => {
     const { c } = setup(['issen', 'bone_breaker', 'black_flame', 'inferno', ...fill('block', 11)]);
     expect(c.cardNumbers(getCard('issen')).damage).toBe(baseStats.atk);
     expect(c.cardNumbers(getCard('bone_breaker')).damage).toBe(baseStats.atk * 3);
-    expect(c.cardNumbers(getCard('black_flame')).damage).toBe(baseStats.mag);
-    expect(c.cardNumbers(getCard('inferno')).damage).toBe(baseStats.mag * 3);
+    expect(c.cardNumbers(getCard('black_flame')).damage).toBe(Math.round(baseStats.mag * BALANCE.MAG_DAMAGE_MULT));
+    expect(c.cardNumbers(getCard('inferno')).damage).toBe(Math.round(baseStats.mag * 3 * BALANCE.MAG_DAMAGE_MULT));
   });
 
   it('ブロック＝防御力×1 / 鉄壁＝防御力×4 のシールド', () => {
     const { c } = setup(['block', 'iron_wall', ...fill('issen', 13)]);
     c.playCard(uidOf(c, 'block'), null);
-    expect(c.player.block).toBe(baseStats.def);
+    const b1 = Math.round(baseStats.def * BALANCE.BLOCK_MULT);
+    expect(c.player.block).toBe(b1);
     c.playCard(uidOf(c, 'iron_wall'), null);
-    expect(c.player.block).toBe(baseStats.def * 5);
+    expect(c.player.block).toBe(b1 + Math.round(baseStats.def * 4 * BALANCE.BLOCK_MULT));
   });
 
   it('三閃撃は3回ダメージ', () => {
@@ -310,7 +311,7 @@ describe('戦闘：新カードの効果', () => {
     c.player.ap = 5;
     c.playCard(uidOf(c, 'steadfast'), null);
     c.endTurn();
-    expect(c.player.block).toBe(baseStats.def);
+    expect(c.player.block).toBe(Math.round(baseStats.def * BALANCE.BLOCK_MULT));
   });
 
   it('しっぺ返し：攻撃した敵がその攻撃力ぶんのダメージを受ける', () => {
@@ -382,7 +383,7 @@ describe('軸を強くするカード', () => {
     const { c } = setup(['bracing_stance', 'block', ...fill('issen', 12)]);
     c.playCard(uidOf(c, 'bracing_stance'), null);
     c.playCard(uidOf(c, 'block'), null);
-    expect(c.player.block).toBe(baseStats.def + 2);
+    expect(c.player.block).toBe(Math.round(baseStats.def * BALANCE.BLOCK_MULT) + 2);
   });
 
   it('反射の盾：シールドで防いだ攻撃のダメージを敵へ返す', () => {
@@ -442,13 +443,13 @@ describe('日と月', () => {
     const mag = { amount: 0, scale: 'mag' as const, mult: 4 };
     expect(c.celestial).toBe('sun');
     const a0 = Math.round(baseStats.atk * 4 * 0.5);
-    const m0 = Math.round(baseStats.mag * 4 * 1.5);
+    const m0 = Math.round(baseStats.mag * 4 * 1.5 * BALANCE.MAG_DAMAGE_MULT);
     expect(c.calcPlayerDamage(atk, null)).toBe(a0);
     expect(c.calcPlayerDamage(mag, null)).toBe(m0);
     c.endTurn();
     expect(c.celestial).toBe('moon');
     expect(c.calcPlayerDamage(atk, null)).toBe(Math.round(baseStats.atk * 4 * 1.5));
-    expect(c.calcPlayerDamage(mag, null)).toBe(Math.round(baseStats.mag * 4 * 0.5));
+    expect(c.calcPlayerDamage(mag, null)).toBe(Math.round(baseStats.mag * 4 * 0.5 * BALANCE.MAG_DAMAGE_MULT));
     // 固定ダメージ・アイテムは、日と月の影響を受けない
     expect(c.calcPlayerDamage({ amount: 5, scale: 'none' }, null)).toBe(5);
   });

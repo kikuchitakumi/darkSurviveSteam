@@ -506,6 +506,7 @@ export class Combat {
       else if (f.scale !== 'strength') dmg += (s.strength ?? 0) + (s.turnStrength ?? 0);
     }
     if (!fromItem) dmg *= this.celestialMult(f);
+    if (!fromItem && f.scale === 'mag') dmg *= BALANCE.MAG_DAMAGE_MULT;
     if ((s.weak ?? 0) > 0) dmg *= BALANCE.WEAK_MULTIPLIER;
     const t = targetIndex !== null ? this.enemies[targetIndex] : null;
     if (t && (t.statuses.vulnerable ?? 0) > 0) dmg *= BALANCE.VULNERABLE_MULTIPLIER;
@@ -517,6 +518,7 @@ export class Combat {
     const s = this.player.statuses;
     let b = this.formulaValue(f, fromItem ? 'none' : 'def', x);
     if (!fromItem) b += s.dexterity ?? 0;
+    if (!fromItem) b *= BALANCE.BLOCK_MULT;
     if ((s.frail ?? 0) > 0) b *= BALANCE.FRAIL_MULTIPLIER;
     return Math.max(0, Math.round(b));
   }
