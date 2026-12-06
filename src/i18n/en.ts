@@ -126,8 +126,8 @@ export const en: Partial<Record<I18nKey, string>> & Record<string, string> = {
   'intent.toYou': 'you',
   'intent.toSelf': 'itself',
   'intent.toAllies': 'all allies',
-  'forecast.damage': 'Incoming -{n} (HP {hp})',
-  'forecast.lethal': 'Lethal this turn! (-{n})',
+  'forecast.damage': '-{n} → {hp}',
+  'forecast.lethal': 'Lethal!',
   'battle.items': 'Items',
 
   'reward.title': 'Spoils',

@@ -8,6 +8,7 @@
 import { GAME_CONFIG } from '@/config/gameConfig';
 import { t } from '@/i18n';
 import { h } from './dom';
+import { ui } from './ui';
 
 /** 「ソースの更新日時」を日本時間で読みやすく整える */
 export function sourceUpdatedText(): string {
@@ -19,5 +20,5 @@ export function sourceUpdatedText(): string {
 
 export function mountDebugStamp(): void {
   if (!GAME_CONFIG.DEBUG) return;
-  document.body.append(h('div.debug-stamp', {}, t('title.sourceUpdated', { date: sourceUpdatedText() })));
+  ui.stage.el.append(h('div.debug-stamp', {}, t('title.sourceUpdated', { date: sourceUpdatedText() })));
 }
