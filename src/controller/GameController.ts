@@ -53,6 +53,7 @@ import { runRewards } from './RewardController';
 import { runShop } from './ShopController';
 import { runEvent } from './EventController';
 import { runTreasure } from './TreasureController';
+import { openFloraMenu } from '@/view/panels/FloraPanel';
 import { LITE_MODE } from '@/core/device';
 import { shardsForRun, skillBonus } from '@/data/skillTree';
 
@@ -69,6 +70,9 @@ export class GameController {
   gs: GameState | null = null;
   /** デバッグ開始（好きな階から）で始めたランか。最高到達階の記録を汚さないために使う */
   private isDebugRun = false;
+  /** 扉を選んでいる間だけ入る：フローラが扉の先を視る／階数が変わって選び直す */
+  private routeReveal: (() => void) | null = null;
+  private routeRedo: (() => void) | null = null;
   /** デバッグ・自動テスト用：次の階の選択肢を固定する（通常は null） */
   debugRoutes: RouteType[] | null = null;
 
@@ -241,6 +245,7 @@ export class GameController {
         this.save();
       }
       const picked = gs.data.chosenRoute ?? (await this.chooseRoute(gs.data.currentRoutes));
+      if (picked === 'redo') continue;
       if (picked === 'dead') {
         await this.gameOver();
         return;
@@ -356,7 +361,7 @@ export class GameController {
   // =========================================================
   // 2F以降：分かれ道
   // =========================================================
-  private async chooseRoute(routes: RouteType[]): Promise<RouteType | 'dead'> {
+  private async chooseRoute(routes: RouteType[]): Promise<RouteType | 'dead' | 'redo'> {
     const gs = this.gs!;
     const floor = gs.data.floor;
     const zone = getZone(zoneOfFloor(floor));
@@ -395,9 +400,25 @@ export class GameController {
       }, 1000);
       stop = () => window.clearInterval(timer);
     });
-    const id = await Promise.race([scene.waitPick(), died]);
+    // フローラの力：扉の先を視る／階数が変わったら選び直す
+    let redo!: () => void;
+    const redoP = new Promise<'redo'>((resolve) => (redo = () => resolve('redo')));
+    this.routeRedo = redo;
+    this.routeReveal = gs.getFlag('flora_ally') > 0 && dark ? () => {
+      routes.forEach((r, i) => {
+        const el = scene.get(`${i}`);
+        el?.classList.remove('route-shadowed');
+        const label = el?.querySelector('.scene-obj-label');
+        if (label) label.innerHTML = `<div>${ROUTE_VISUALS[r].label}</div><div class="scene-obj-sub">${ROUTE_VISUALS[r].description}</div>`;
+      });
+      this.routeReveal = null;
+    } : null;
+    const id = await Promise.race([scene.waitPick(), died, redoP]);
+    this.routeRedo = null;
+    this.routeReveal = null;
     stop();
     ui.msg.hide();
+    if (id === 'redo') return 'redo';
     if (dead || id === 'dead') {
       await ui.msg.say(t('candle.out'));
       return 'dead';
@@ -436,6 +457,7 @@ export class GameController {
         onAbandon: () => { Storage.deleteRun(); location.reload(); },
       } : undefined),
       onItem: (i) => this.itemMenu(i),
+      onFlora: () => this.gs && openFloraMenu({ gs: this.gs, revealDoors: this.routeReveal ?? undefined, onFloorChanged: this.routeRedo ?? undefined }),
     };
   }
 

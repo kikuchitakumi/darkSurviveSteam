@@ -34,6 +34,7 @@ class UI {
       onDeck: () => this.hudHandlers.onDeck(),
       onStatus: () => this.hudHandlers.onStatus(),
       onMenu: () => this.hudHandlers.onMenu(),
+      onFlora: () => this.hudHandlers.onFlora?.(),
     });
     initTooltip(this.stage.el, () => this.stage.scale);
     initModal(this.stage.modal);

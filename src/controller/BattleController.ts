@@ -21,6 +21,7 @@ import { BattleScene } from '@/view/scenes/BattleScene';
 import { showVictory } from '@/view/scenes/RewardScene';
 import { enemyName } from '@/view/text';
 import { t } from '@/i18n';
+import { openFloraMenu } from '@/view/panels/FloraPanel';
 import type { GameController } from './GameController';
 
 const AMBIENT_BY_ZONE = ['dust', 'dust', 'spores', 'embers', 'embers', 'ash'] as const;
@@ -106,6 +107,20 @@ export async function runBattle(ctx: GameController, kind: BattleKind, enemyIds?
       combat.endTurn();
       await scene.play(combat.takeEvents());
       await check();
+    };
+
+    // ---- 仲間フローラ（HUD の「フローラ」） ----
+    ui.hudHandlers.onFlora = () => {
+      if (scene.busy || finished) return;
+      openFloraMenu({
+        gs,
+        combat,
+        afterCombat: async () => {
+          await scene.play(combat.takeEvents());
+          await check();
+        },
+        pickCard: async (candidates) => (await scene.chooseFromHand({ kind: 'floraDouble', count: 1, candidates }, true))?.[0] ?? null,
+      });
     };
 
     // ---- アイテム（HUD のアイテム枠をクリック） ----

@@ -540,7 +540,7 @@ describe('ボス強化', () => {
   it('全ボス階のボスがおり、ボス戦のボスは通常より強い', () => {
     for (let f = 10; f <= 100; f += 10) expect(generateEncounter(f, 'boss', new Random(1)).length).toBe(1);
     expect(generateEncounter(100, 'boss', new Random(1))[0]).toBe('boss_flora');
-    const gs = newGame(baseStats, ['strike']);
+    const gs = newGame(baseStats, ['issen']);
     const boss = new Combat(gs, ['boss_flesh_warden'], 'boss', 10, new Random(1));
     const echo = new Combat(gs, ['boss_flesh_warden'], 'normal', 10, new Random(1));
     expect(boss.enemies[0].maxHp).toBeGreaterThan(echo.enemies[0].maxHp * 3);
@@ -550,7 +550,7 @@ describe('ボス強化', () => {
     for (const id of ids) expect(ENEMIES.find((e) => e.id === id)!.kind).toBe('boss');
   });
   it('HPが半分を切るとボスが激昂し、行動が入れ替わる', () => {
-    const gs = newGame(baseStats, ['strike']);
+    const gs = newGame(baseStats, ['issen']);
     const c = new Combat(gs, ['boss_flesh_warden'], 'boss', 10, new Random(1));
     c.start();
     const e = c.enemies[0];
@@ -560,7 +560,7 @@ describe('ボス強化', () => {
     expect(e.def.enrage!.actions.some((a) => a.id === e.nextAction?.id)).toBe(true);
   });
   it('傷跡カードは捨て札に混ざり、AP吸収は次のターンのAPを減らす', () => {
-    const gs = newGame(baseStats, ['strike']);
+    const gs = newGame(baseStats, ['issen']);
     const c = new Combat(gs, ['boss_stitched_nurse'], 'boss', 20, new Random(1));
     c.start();
     (c as any).addJunk('wound', 2);
@@ -568,5 +568,68 @@ describe('ボス強化', () => {
     c.apPenalty = 1;
     c.endTurn();
     expect(c.player.ap).toBe(Math.max(1, c.player.maxAp - 1));
+  });
+});
+
+describe('仲間フローラ', () => {
+  it('仲間の間だけ、毎ターンカードを差し出し、使うと効果が出る', () => {
+    const gs = newGame(baseStats, ['issen']);
+    const noFlora = new Combat(gs, ['crawler'], 'normal', 21, new Random(1));
+    noFlora.start();
+    expect(noFlora.floraOffer).toBeNull();
+
+    gs.setFlag('flora_ally', 1);
+    const c = new Combat(gs, ['crawler'], 'normal', 21, new Random(1));
+    c.start();
+    expect(c.floraOffer).not.toBeNull();
+    gs.data.hp = 1;
+    c.floraOffer = { id: 'flora_heal', name: '', description: '', weight: 1, effects: [{ kind: 'heal', amount: 10, scale: 'none' }] };
+    expect(c.useFlora()).toBe(true);
+    expect(gs.data.hp).toBeGreaterThan(1);
+    expect(c.useFlora()).toBe(false); // 1ターンに1回
+  });
+  it('自動設定ならターン開始時にすぐ使う', () => {
+    const gs = newGame(baseStats, ['issen']);
+    gs.setFlag('flora_ally', 1);
+    gs.setFlag('flora_auto', 1);
+    const c = new Combat(gs, ['crawler'], 'normal', 21, new Random(1));
+    c.start();
+    expect(c.floraOffer).toBeNull();
+    expect(c.takeEvents().some((e) => e.t === 'floraAct')).toBe(true);
+  });
+  it('手札の1枚の数字を倍にできる（1戦闘に1回）', () => {
+    const gs = newGame(baseStats, ['issen', 'issen', 'issen', 'issen', 'issen']);
+    gs.setFlag('flora_ally', 1);
+    const a = new Combat(gs, ['crawler'], 'normal', 1, new Random(9));
+    a.start();
+    const uidA = a.hand.find((h) => h.cardId === 'issen')!.uid;
+    const before = a.enemies[0].hp;
+    a.playCard(uidA, 0);
+    const normal = before - a.enemies[0].hp;
+
+    const b = new Combat(gs, ['crawler'], 'normal', 1, new Random(9));
+    b.start();
+    const uidB = b.hand.find((h) => h.cardId === 'issen')!.uid;
+    expect(b.floraDouble(uidB)).toBe(true);
+    expect(b.floraDouble(uidB)).toBe(false);
+    const hp0 = b.enemies[0].hp;
+    b.playCard(uidB, 0);
+    expect(hp0 - b.enemies[0].hp).toBeGreaterThanOrEqual(normal * 2 - 1);
+  });
+  it('ろうそくが20%未満の時だけ、階数・ステータスを倍にできる', async () => {
+    const { floraDoubleNumber, floraJumpTarget } = await import('../src/model/Flora');
+    const gs = newGame(baseStats);
+    gs.setFlag('flora_ally', 1);
+    gs.data.floor = 12;
+    expect(floraDoubleNumber(gs, 'atk')).toBeNull(); // まだ赤くない
+    gs.burnCandle(85);
+    const atk = gs.data.baseStats.atk;
+    expect(floraDoubleNumber(gs, 'atk')).not.toBeNull();
+    expect(gs.data.baseStats.atk).toBe(atk * 2);
+    expect(gs.candle).toBeCloseTo(10);
+    expect(floraJumpTarget(12)).toBe(19); // 20階のボスは飛ばせない
+    expect(floraJumpTarget(19)).toBeNull();
+    expect(floraDoubleNumber(gs, 'floor')).not.toBeNull();
+    expect(gs.data.floor).toBe(19);
   });
 });

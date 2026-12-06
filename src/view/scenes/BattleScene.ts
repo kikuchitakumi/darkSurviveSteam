@@ -24,6 +24,7 @@
 import { Audio } from '@/core/AudioManager';
 import { getCard } from '@/data/cards';
 import { getItem } from '@/data/items';
+import { getFloraCard } from '@/data/flora';
 import { IMAGES } from '@/data/images';
 import { STATUS_EFFECTS } from '@/data/statusEffects';
 import { t } from '@/i18n';
@@ -831,7 +832,7 @@ ${t('status.turnsLeft', { n: turns })}` : '') }));
         this.choiceCancelBtn = button(t('battle.cancelChoice'), () => this.cancelChoice(), { se: 'se_cancel', cls: 'choice-cancel' });
         this.root.append(this.choiceCancelBtn);
       }
-      this.hintEl.textContent = p.kind === 'reduceCost' ? t('battle.selectReduceCost') : t('battle.selectExhaust', { n: p.count });
+      this.hintEl.textContent = p.kind === 'floraDouble' ? '🌸 数字を倍にするカードを選んでください' : p.kind === 'reduceCost' ? t('battle.selectReduceCost') : t('battle.selectExhaust', { n: p.count });
       this.hintEl.classList.add('visible');
       this.layoutHand();
     });
@@ -1245,6 +1246,25 @@ ${t('status.turnsLeft', { n: turns })}` : '') }));
         break;
       }
 
+      case 'floraAct': {
+        const def = getFloraCard(ev.cardId);
+        Audio.play('se_heal');
+        const icon = h('div.item-use-fly.flora-fly', { style: { left: `${PLAY_ZONE.x}px`, top: `${PLAY_ZONE.y}px` } }, [h('div.flora-fly-mark', {}, '🌸'), h('div', {}, `フローラ：${def.name}`)]);
+        ui.stage.fxLayer.append(icon);
+        await animate(icon, [{ opacity: 0, transform: 'translate(-50%,-50%) scale(0.4)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1.2)', offset: 0.4 }, { opacity: 0, transform: 'translate(-50%,-80%) scale(1)' }], { duration: 800 });
+        icon.remove();
+        break;
+      }
+      case 'floraDouble': {
+        Audio.play('se_buff');
+        const el = this.cardEls.get(ev.uid);
+        if (el) {
+          el.classList.add('flora-doubled');
+          el.append(h('div.flora-x2', {}, '🌸×2'));
+        }
+        await wait(300);
+        break;
+      }
       case 'junk': {
         Audio.play('se_debuff');
         ui.fx.shake(0.4);

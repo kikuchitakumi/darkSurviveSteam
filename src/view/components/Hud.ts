@@ -23,6 +23,7 @@ export interface HudHandlers {
   onDeck: () => void;
   onStatus: () => void;
   onMenu: () => void;
+  onFlora?: () => void;
 }
 
 export class Hud {
@@ -31,7 +32,7 @@ export class Hud {
   private refs!: {
     floor: HTMLElement; zone: HTMLElement; hpFill: HTMLElement; hpLag: HTMLElement; hpText: HTMLElement;
     gold: HTMLElement; level: HTMLElement; expFill: HTMLElement; keys: HTMLElement; items: HTMLElement;
-    statusBadge: HTMLElement; seed: HTMLElement; candle: HTMLElement; candleFill: HTMLElement;
+    statusBadge: HTMLElement; seed: HTMLElement; candle: HTMLElement; candleFill: HTMLElement; flora: HTMLElement;
   };
   /** true の間、HP は showHp() でのみ更新される（戦闘演出用） */
   hpLock = false;
@@ -77,15 +78,16 @@ export class Hud {
 
     const deckBtn = button(t('hud.deck'), () => this.handlers.onDeck(), { cls: 'hud-btn' });
     deckBtn.prepend(img(IMAGES.icon.deck, 'hud-btn-icon'));
+    const floraBtn = button('🌸 ' + t('hud.flora'), () => this.handlers.onFlora?.(), { cls: 'hud-btn hud-flora' });
     const menuBtn = button(t('hud.menu'), () => this.handlers.onMenu(), { cls: 'hud-btn' });
     menuBtn.prepend(img(IMAGES.icon.menu, 'hud-btn-icon'));
 
     this.el.append(
       h('div.hud-left', {}, [h('div.hud-floor', {}, [img(IMAGES.icon.floor, 'hud-icon'), h('div', {}, [floor, zone])]), hpBox, goldBox, lvBox, candle]),
       h('div.hud-center', {}, [keys, items]),
-      h('div.hud-right', {}, [deckBtn, statusBtn, menuBtn, seed]),
+      h('div.hud-right', {}, [floraBtn, deckBtn, statusBtn, menuBtn, seed]),
     );
-    this.refs = { floor, zone, hpFill, hpLag, hpText, gold, level, expFill, keys, items, statusBadge, seed, candle, candleFill };
+    this.refs = { floor, zone, hpFill, hpLag, hpText, gold, level, expFill, keys, items, statusBadge, seed, candle, candleFill, flora: floraBtn };
   }
 
   /** 表示対象のゲーム状態を設定（null で非表示） */
@@ -126,6 +128,9 @@ export class Hud {
     r.gold.textContent = fmt(d.gold);
     r.level.textContent = `Lv ${d.level}`;
     r.expFill.style.width = `${Math.min(100, (d.exp / gs.expToNext) * 100)}%`;
+    r.flora.style.display = gs.getFlag('flora_ally') > 0 ? '' : 'none';
+    r.flora.classList.toggle('allred', gs.candleOn && gs.candleRatio < BALANCE.CANDLE.ALL_RED_BELOW);
+    document.getElementById('stage')?.classList.toggle('all-red', gs.candleOn && gs.candleRatio < BALANCE.CANDLE.ALL_RED_BELOW);
     r.candle.classList.toggle('on', gs.candleOn);
     r.candle.classList.toggle('low', gs.candleRatio < BALANCE.CANDLE.ENEMY_SHADOW_BELOW);
     r.candleFill.style.width = `${Math.max(0, gs.candleRatio * 100)}%`;

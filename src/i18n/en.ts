@@ -228,6 +228,7 @@ export const en: Partial<Record<I18nKey, string>> & Record<string, string> = {
 
   'hud.deck': 'Deck',
   'hud.status': 'Status',
+  'hud.flora': 'Flora',
   'hud.menu': 'Menu',
   'hud.keys': 'Keys',
   'hud.pointsAvailable': '{n} unspent points',

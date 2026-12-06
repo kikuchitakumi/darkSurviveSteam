@@ -398,3 +398,22 @@
 /* ろうそくが30%を切った時：扉が影に隠れる */
 .scene-obj.route-shadowed .scene-obj-img { filter: brightness(0.08) contrast(1.4) blur(3px); }
 .scene-obj.route-shadowed .scene-obj-label { color: #8a7aa8; }
+
+/* 仲間フローラ */
+.modal-flora { width: min(900px, 90vw); }
+.flora-say { white-space: pre-wrap; font-size: 28px; line-height: 1.6; padding: 18px 22px; margin-bottom: 18px; border: 1px solid #5a3a6a; border-radius: 10px; background: rgba(40,20,50,.6); color: #f3d9ff; min-height: 120px; }
+.flora-menu { display: flex; flex-direction: column; gap: 10px; }
+.flora-reds { margin-top: 22px; padding: 14px; border: 1px solid #8a1a1a; border-radius: 10px; background: rgba(60,0,0,.45); }
+.flora-reds-title { color: #ff6b6b; font-size: 22px; margin-bottom: 10px; }
+.flora-red-item { display: inline-flex; flex-direction: column; align-items: center; margin: 0 10px 8px 0; }
+.flora-red-label { color: #d99; font-size: 18px; }
+.flora-red-num { color: #ff3b3b !important; font-size: 32px; min-width: 90px; }
+.flora-note { margin-top: 8px; color: #999; font-size: 18px; }
+.hud-flora.allred { color: #ff4b4b; }
+.flora-fly { color: #ffd9f2; }
+.flora-fly-mark { font-size: 64px; }
+.flora-doubled { outline: 3px solid #ff8fd0; box-shadow: 0 0 22px #ff8fd0; }
+.flora-x2 { position: absolute; top: -14px; right: -10px; font-size: 30px; color: #ff8fd0; text-shadow: 0 0 8px #000; font-weight: bold; }
+/* ろうそくが20%を下回ると、画面の全ての数字が赤くなる */
+#stage.all-red .hud-floor-num, #stage.all-red .bar-text, #stage.all-red .hud-gold-text, #stage.all-red .hud-level-text,
+#stage.all-red .intent-num, #stage.all-red .roll-num, #stage.all-red .hud-key span, #stage.all-red .scene-obj-label { color: #ff3b3b !important; text-shadow: 0 0 8px rgba(255,0,0,.6); }

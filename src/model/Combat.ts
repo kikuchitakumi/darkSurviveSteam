@@ -17,6 +17,7 @@
 //   [敵のターン] 右の敵から順に：ブロック0 → 毒 → 行動（封印中なら何もしない）
 //   [敵のターン終了] 敵の状態異常が減る → 次の行動（意図）を決める
 // =============================================================
+import { FLORA_CARDS, type FloraCardDef } from '@/data/flora';
 import { BALANCE, enemyDmgScale, enemyHpScale } from '@/config/balance';
 import { getCard } from '@/data/cards';
 import { getEnemy } from '@/data/enemies';
@@ -76,6 +77,10 @@ export type CombatEvent =
   | { t: 'summon'; index: number }
   /** 捨て札に役に立たないカードが混ぜられた */
   | { t: 'junk'; count: number }
+  /** フローラがカードを使った */
+  | { t: 'floraAct'; cardId: string }
+  /** フローラが手札の1枚の数字を倍にした */
+  | { t: 'floraDouble'; uid: string }
   | { t: 'intents' }
   | { t: 'victory' }
   | { t: 'defeat' };
@@ -85,7 +90,7 @@ export type DamageKind = 'attack' | 'poison' | 'curse' | 'thorns' | 'item' | 'se
 
 /** プレイヤーに選択を求めている状態（手札から廃棄するカード・コストを下げるカードを選ぶ） */
 export interface PendingChoice {
-  kind: 'exhaustFromHand' | 'reduceCost';
+  kind: 'exhaustFromHand' | 'reduceCost' | 'floraDouble';
   count: number;
   candidates: string[];
   /** reduceCost の時：下げる量 */
@@ -142,6 +147,14 @@ export class Combat {
   maxApBonus = 0;
   /** X コストのカードを使った時の X（残りAP） */
   currentX = 0;
+  // ---- 仲間フローラ ----
+  /** 今ターン、フローラが差し出しているカード（使うと null） */
+  floraOffer: FloraCardDef | null = null;
+  /** この戦闘で、フローラの「数字を倍にする」を使ったか（1戦闘に1回） */
+  floraDoubleUsed = false;
+  /** 倍にされた手札（uid）。そのカードを使う時、計算式の値が2倍になる */
+  doubledUids = new Set<string>();
+  private doubling = false;
   /** 次のプレイヤーターンのAPから引く量（敵の行動による） */
   apPenalty = 0;
   /** この戦闘中のコスト軽減（選択）：カードの uid → 下げる量 */
@@ -390,7 +403,7 @@ export class Combat {
   formulaValue(f: ValueFormula, defaultScale: ValueSource, x = this.currentX): number {
     const scale = f.scale ?? defaultScale;
     const mult = f.mult ?? 1;
-    return (f.amount ?? 0) + mult * this.sourceValue(scale) * (f.xMult ? x : 1);
+    return ((f.amount ?? 0) + mult * this.sourceValue(scale) * (f.xMult ? x : 1)) * (this.doubling ? 2 : 1);
   }
 
   /** プレイヤーの攻撃1回あたりのダメージ（クリティカル前）。筋力は魔力を参照しない攻撃に、魔力強化は魔力を参照する攻撃に乗る */
@@ -497,6 +510,18 @@ export class Combat {
 
   /** カードの効果を順番に実行（選択が必要な効果で一時停止する） */
   private runCardEffects(card: DeckCard, def: CardDef, effects: Effect[], target: number | null): 'done' | 'needChoice' {
+    // フローラに倍にされたカードは、使う間だけ計算式の値が2倍になる
+    this.doubling = this.doubledUids.has(card.uid);
+    try {
+      const r = this.runCardEffectsInner(card, def, effects, target);
+      if (r === 'done') this.doubledUids.delete(card.uid);
+      return r;
+    } finally {
+      this.doubling = false;
+    }
+  }
+
+  private runCardEffectsInner(card: DeckCard, def: CardDef, effects: Effect[], target: number | null): 'done' | 'needChoice' {
     for (let i = 0; i < effects.length; i++) {
       const eff = effects[i];
       if (eff.kind === 'exhaustChoice') {
@@ -861,6 +886,57 @@ export class Combat {
     this.apPenalty = 0;
     this.emit({ t: 'ap', value: this.player.ap, max: this.player.maxAp });
     this.drawCards(BALANCE.HAND_DRAW);
+    this.rollFlora();
+  }
+
+  // =========================================================
+  // 仲間フローラ
+  // =========================================================
+  /** フローラが仲間として一緒にいるか */
+  get floraActive(): boolean {
+    return this.gs.getFlag('flora_ally') > 0;
+  }
+
+  /** ターン開始：フローラが今ターン差し出すカードを抽選する（自動設定なら、すぐ使う） */
+  private rollFlora(): void {
+    this.floraOffer = null;
+    if (!this.floraActive) return;
+    this.floraOffer = this.rng.weighted(FLORA_CARDS, (c) => c.weight);
+    if (this.gs.getFlag('flora_auto') > 0) this.useFlora();
+  }
+
+  /** 階が上がるほど、フローラのカードの数値も少し大きくなる */
+  private floraEffects(def: FloraCardDef): Effect[] {
+    const k = 1 + this.floor * 0.03;
+    return def.effects.map((e) => ('amount' in e && e.kind !== 'status' && e.kind !== 'draw' && e.kind !== 'gainAp' && e.kind !== 'maxAp' ? { ...e, amount: Math.round(e.amount * k) } : { ...e }));
+  }
+
+  /** フローラのカードを使ってもらう */
+  useFlora(): boolean {
+    const def = this.floraOffer;
+    if (!def || this.phase !== 'player' || this.pending) return false;
+    this.floraOffer = null;
+    this.emit({ t: 'floraAct', cardId: def.id });
+    for (const eff of this.floraEffects(def)) {
+      this.applyEffect(eff, null, true);
+      if (this.checkEnd()) break;
+    }
+    this.gs.changed();
+    return true;
+  }
+
+  /** フローラが倍にできる手札（効果のあるカード） */
+  floraDoubleCandidates(): string[] {
+    return this.hand.filter((h) => getCard(h.cardId).effects.length > 0).map((h) => h.uid);
+  }
+
+  /** フローラが、手札1枚の数字を倍にする（このカードを使う時だけ。1戦闘に1回） */
+  floraDouble(uid: string): boolean {
+    if (!this.floraActive || this.floraDoubleUsed || this.phase !== 'player' || !this.floraDoubleCandidates().includes(uid)) return false;
+    this.floraDoubleUsed = true;
+    this.doubledUids.add(uid);
+    this.emit({ t: 'floraDouble', uid });
+    return true;
   }
 
   /** 全ての敵の次の行動を決める */

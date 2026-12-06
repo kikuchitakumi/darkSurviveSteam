@@ -270,6 +270,7 @@ export const ja = {
   // ---- HUD / メニュー ----
   'hud.deck': 'デッキ',
   'hud.status': 'ステータス',
+  'hud.flora': 'フローラ',
   'hud.menu': 'メニュー',
   'hud.keys': '鍵',
   'hud.seed': 'SEED',
