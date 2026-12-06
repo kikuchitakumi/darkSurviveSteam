@@ -223,3 +223,16 @@
 
 /* タッチ：カードの上下スワイプをブラウザのスクロールに取られないようにする */
 .battle-scene { touch-action: none; }
+
+/* 敵の行動の詳しい表示（行動名と、何をしてくるか） */
+.intent-detail { position: absolute; left: calc(100% + 34px); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: max-content; max-width: 260px; pointer-events: none; }
+.intent-name { font-size: 18px; font-weight: 800; color: #fff; text-shadow: 0 0 4px #000, 0 2px 2px #000; white-space: nowrap; }
+.intent-chip { display: flex; align-items: center; gap: 5px; padding: 1px 10px; border-radius: 12px; font-size: 16px; font-weight: 700; white-space: nowrap; background: rgba(10, 6, 4, 0.82); border: 1px solid rgba(255, 255, 255, 0.25); text-shadow: 0 1px 2px #000; }
+.intent-chip img { width: 20px; height: 20px; }
+.intent-chip.c-attack { color: #ff9a8a; border-color: #ff5a4a; }
+.intent-chip.c-block { color: #9ac8ff; border-color: #5a9aff; }
+.intent-chip.c-heal { color: #9affb0; border-color: #4acf70; }
+.intent-chip.c-debuff { color: #e0c8ff; border-color: #a77bff; }
+.intent-chip.c-buff { color: #ffe2a0; border-color: #d8a838; }
+.intent-chip.c-summon { color: #ffd0f0; border-color: #d86ab8; }
+.intent.used .intent-detail { opacity: 0.5; }

@@ -89,11 +89,22 @@ export interface PendingChoice {
 }
 
 /** 敵の意図の表示用情報 */
+/** 敵の次の行動の中身（頭上の詳しい表示用） */
+export interface IntentPart {
+  kind: 'attack' | 'block' | 'status' | 'heal' | 'summon';
+  amount?: number;
+  hits?: number;
+  status?: StatusId;
+  /** 誰に効くか（status の時。省略時は自分） */
+  target?: 'player' | 'self' | 'allAllies';
+}
+
 export interface IntentPreview {
   type: IntentType | 'stun';
   name: string;
   damage?: number;
   hits?: number;
+  parts?: IntentPart[];
 }
 
 export type BattleKind = 'normal' | 'elite' | 'boss';
@@ -391,6 +402,12 @@ export class Combat {
       name: a.name,
       damage: atk ? this.calcEnemyDamage(e, atk.amount) : undefined,
       hits: atk ? atk.hits ?? 1 : undefined,
+      parts: a.effects.map((x): IntentPart => {
+        if (x.kind === 'attack') return { kind: 'attack', amount: this.calcEnemyDamage(e, x.amount), hits: x.hits ?? 1 };
+        if (x.kind === 'status') return { kind: 'status', status: x.status, amount: x.amount, target: x.target };
+        if (x.kind === 'summon') return { kind: 'summon' };
+        return { kind: x.kind, amount: x.amount, target: x.target };
+      }),
     };
   }
 

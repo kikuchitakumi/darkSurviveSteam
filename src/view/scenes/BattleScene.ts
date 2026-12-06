@@ -323,6 +323,19 @@ export class BattleScene {
     v.intent.dataset.type = it.type;
     v.intent.append(img(IMAGES.intent[it.type]));
     if (it.damage !== undefined) v.intent.append(h('span.intent-num', {}, `${it.damage}${(it.hits ?? 1) > 1 ? `×${it.hits}` : ''}`));
+    // 行動名と、何をしてくるかを文字で並べる（アイコンだけだと分かりにくいため）
+    if (it.parts?.length) {
+      const who = (target?: string) => t(target === 'player' ? 'intent.toYou' : target === 'allAllies' ? 'intent.toAllies' : 'intent.toSelf');
+      const chips = it.parts.map((p) => {
+        if (p.kind === 'attack') return h('div.intent-chip.c-attack', {}, (p.hits ?? 1) > 1 ? t('intent.attackHits', { n: p.amount ?? 0, hits: p.hits ?? 1 }) : t('intent.attack', { n: p.amount ?? 0 }));
+        if (p.kind === 'block') return h('div.intent-chip.c-block', {}, t('intent.block', { who: who(p.target), n: p.amount ?? 0 }));
+        if (p.kind === 'heal') return h('div.intent-chip.c-heal', {}, t('intent.heal', { who: who(p.target), n: p.amount ?? 0 }));
+        if (p.kind === 'summon') return h('div.intent-chip.c-summon', {}, t('intent.summon'));
+        const def = STATUS_EFFECTS[p.status!];
+        return h(`div.intent-chip.c-${def.polarity}`, {}, [img(def.icon), t('intent.status', { who: who(p.target), name: statusName(p.status!), n: p.amount ?? 0 })]);
+      });
+      v.intent.append(h('div.intent-detail', {}, [h('div.intent-name', {}, it.name), ...chips]));
+    }
   }
 
   // =========================================================
