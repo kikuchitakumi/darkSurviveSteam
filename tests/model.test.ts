@@ -16,7 +16,7 @@ import { ENEMIES } from '@/data/enemies';
 import { GameState } from '@/model/GameState';
 import { Combat } from '@/model/Combat';
 import { rollStats } from '@/model/StatRoller';
-import { generateEncounter, generateRoutes, isBossFloor } from '@/model/FloorGenerator';
+import { echoBossFloor, generateEncounter, generateRoutes, isBossFloor } from '@/model/FloorGenerator';
 import { rollBattleReward, rollShop } from '@/model/Loot';
 import type { Stats } from '@/model/types';
 
@@ -595,7 +595,16 @@ describe('ろうそく', () => {
     expect(gs.burnCandle(60)).toBe(false);
     expect(gs.candleRatio).toBeCloseTo(0.4);
     expect(gs.burnCandle(40)).toBe(true);
-    expect(gs.isDead).toBe(true);
+    // 尽きても死なない。代わりに、最大HPが削られていく（1未満にはならない）
+    expect(gs.isDead).toBe(false);
+    const max = gs.maxHp;
+    gs.drainMaxHp(5);
+    expect(gs.maxHp).toBe(max - 5);
+    gs.drainMaxHp(9999);
+    expect(gs.maxHp).toBe(1);
+    expect(gs.isDead).toBe(false);
+    gs.addCandle(30);
+    expect(gs.maxHp).toBeGreaterThan(1);
   });
   it('スキルで最大が伸び、回復しても最大を超えない', () => {
     const gs = newGame();
@@ -623,19 +632,20 @@ describe('ろうそく', () => {
 
 describe('ボス強化', () => {
   it('全ボス階のボスがおり、ボス戦のボスは通常より強い', () => {
-    for (let f = 10; f <= 100; f += 10) expect(generateEncounter(f, 'boss', new Random(1)).length).toBe(1);
+    for (let f = 10; f <= 100; f += 10) expect(generateEncounter(f, 'boss', new Random(1)).length).toBe(f === 40 ? 2 : 1);
     expect(generateEncounter(100, 'boss', new Random(1))[0]).toBe('boss_flora');
     const gs = newGame(baseStats, ['issen']);
     const boss = new Combat(gs, ['boss_flesh_warden'], 'boss', 10, new Random(1));
     const echo = new Combat(gs, ['boss_flesh_warden'], 'normal', 10, new Random(1));
     expect(boss.enemies[0].maxHp).toBeGreaterThan(echo.enemies[0].maxHp * 3);
   });
-  it('90階台の道中の敵は、かつてのボスになる', () => {
-    const ids = generateEncounter(95, 'normal', new Random(2));
-    for (const id of ids) expect(ENEMIES.find((e) => e.id === id)!.kind).toBe('boss');
+  it('91〜99階は、かつてのボスが順番に蘇る', () => {
+    expect(generateEncounter(91, 'boss', new Random(2))).toEqual(['boss_flesh_warden']);
+    expect(generateEncounter(95, 'boss', new Random(2))[0]).toBe('boss_belfry_wraith');
+    expect(generateEncounter(99, 'boss', new Random(2))).toEqual(['boss_tower_heart']);
   });
   it('HPが半分を切るとボスが激昂し、行動が入れ替わる', () => {
-    const gs = newGame(baseStats, ['issen']);
+    const gs = newGame({ ...baseStats, hp: 60 }, ['issen']);
     const c = new Combat(gs, ['boss_flesh_warden'], 'boss', 10, new Random(1));
     c.start();
     const e = c.enemies[0];
@@ -776,15 +786,19 @@ describe('80階の代償', () => {
 });
 
 describe('90階の残響（かつてのボス）', () => {
-  it('90階の物語があり、90階以降の道中の敵は残響として弱めに出る', () => {
-    expect(STORY_BEATS.some((b) => b.floor === 91 && b.eventId === 'story_echoes')).toBe(true);
-    expect(getEvent('story_echoes').pageFx).toBeDefined();
+  it('90階の物語があり、91〜99階はかつてのボスが元の強さ・特性で蘇る', () => {
+    expect(STORY_BEATS.some((b) => b.eventId === 'story_echoes')).toBe(true);
+    expect(echoBossFloor(91)).toBe(10);
+    expect(echoBossFloor(99)).toBe(90);
+    expect(echoBossFloor(90)).toBeNull();
+    expect(echoBossFloor(100)).toBeNull();
     const gs = newGame(baseStats, ['issen']);
-    const ids = generateEncounter(93, 'normal', new Random(8));
-    const c = new Combat(gs, ids, 'normal', 93, new Random(8));
-    expect(c.enemies.every((e) => c.isEcho(e))).toBe(true);
-    const boss = new Combat(gs, ['boss_tower_heart'], 'boss', 90, new Random(8));
-    expect(boss.isEcho(boss.enemies[0])).toBe(false);
+    const orig = new Combat(gs, generateEncounter(10, 'boss', new Random(8)), 'boss', 10, new Random(8));
+    const echo = new Combat(gs, generateEncounter(91, 'boss', new Random(8)), 'boss', 10, new Random(8));
+    echo.echoMode = true;
+    expect(echo.isEcho(echo.enemies[0])).toBe(true);
+    expect(echo.enemies[0].maxHp).toBe(orig.enemies[0].maxHp);
+    expect(echo.hasTrait('heldBrand')).toBe(true);
   });
 });
 
@@ -815,5 +829,72 @@ describe('100階のフローラ戦', () => {
     c.start();
     const open = c.takeEvents().filter((e) => e.t === 'dialogue') as any[];
     expect(open[0].lines[0].text).toContain('痛かったら');
+  });
+});
+
+describe('ボスの初見殺し特性', () => {
+  const boss = (id: string, deck = ['issen', 'issen', 'issen', 'issen', 'issen', 'block', 'block']) => {
+    const gs = newGame({ ...baseStats, hp: 60 }, deck);
+    const c = new Combat(gs, [id], 'boss', 10, new Random(3));
+    c.start();
+    return { gs, c };
+  };
+  it('焼印は手札に持ったままターンを終えると15ダメージ', () => {
+    const { gs, c } = boss('boss_flesh_warden');
+    c.hand.push({ uid: 'x1', cardId: 'brand' });
+    const hp = gs.data.hp;
+    c.endTurn();
+    expect(hp - gs.data.hp).toBeGreaterThanOrEqual(15);
+  });
+  it('1ターン1枚／攻撃以外は使えない／APは2まで', () => {
+    const one = boss('boss_belfry_wraith').c;
+    const a = one.hand[0].uid;
+    one.player.ap = 3;
+    expect(one.canPlay(a).ok).toBe(true);
+    one.playCard(a, 0);
+    expect(one.canPlay(one.hand[0].uid).reason).toBe('limit');
+    const atk = boss('boss_iron_executioner').c;
+    const blk = atk.hand.find((h) => h.cardId === 'block');
+    if (blk) expect(atk.canPlay(blk.uid).reason).toBe('type');
+    const ap = boss('boss_abyss_priest').c;
+    expect(ap.player.maxAp).toBeLessThanOrEqual(2);
+  });
+  it('ランダムコストは1〜3（AP2の時は1〜2）', () => {
+    const { c } = boss('boss_stitched_nurse');
+    for (const h of [...c.hand, ...c.drawPile]) expect(c.costOf(h.uid)).toBeLessThanOrEqual(2);
+  });
+  it('魔法無効・攻撃無効の双子と、ターンごとに入れ替わる敵', () => {
+    const gs = newGame({ ...baseStats, hp: 60 }, ['issen', 'issen', 'issen', 'issen', 'issen']);
+    const twins = new Combat(gs, generateEncounter(40, 'boss', new Random(1)), 'boss', 40, new Random(1));
+    twins.start();
+    expect(twins.enemies.map((e) => e.immune)).toEqual(['magic', 'physical']);
+    const a = twins.enemies[1];
+    const hp = a.hp;
+    twins.player.ap = 3;
+    twins.playCard(twins.hand.find((h) => h.cardId === 'issen')!.uid, 1);
+    expect(a.hp).toBe(hp); // 物理は通らない
+    expect(twins.takeEvents().some((e) => e.t === 'immune')).toBe(true);
+    const alt = boss('boss_parasite_mother').c;
+    const first = alt.enemies[0].immune;
+    alt.endTurn();
+    expect(alt.enemies[0].immune).not.toBe(first);
+  });
+});
+
+describe('ブラインド', () => {
+  it('ボスの特性では全て裏向き。ろうそくが短いと、確率で裏向きになる', () => {
+    const gs = newGame({ ...baseStats, hp: 60 }, ['issen', 'issen', 'issen', 'issen', 'issen', 'issen']);
+    gs.data.floor = 12;
+    const c = new Combat(gs, ['crawler'], 'normal', 12, new Random(3));
+    c.start();
+    expect(c.hand.some((h) => c.isBlind(h.uid))).toBe(false);
+    gs.burnCandle(90); // 10% = 20%未満
+    const blind = [...c.hand, ...c.drawPile].filter((h) => c.isBlind(h.uid)).length;
+    expect(blind).toBeGreaterThan(0);
+    expect(blind).toBeLessThan(c.hand.length + c.drawPile.length);
+    const b = new Combat(gs, ['boss_stitched_nurse'], 'boss', 30, new Random(3));
+    const bb = new Combat(gs, ['boss_writhing_researcher'], 'boss', 30, new Random(3));
+    expect(bb.isBlind('a')).toBe(true);
+    expect(b.hasTrait('blind')).toBe(false);
   });
 });

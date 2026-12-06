@@ -25,6 +25,7 @@ import { Audio } from '@/core/AudioManager';
 import { getCard } from '@/data/cards';
 import { getItem } from '@/data/items';
 import { getFloraCard } from '@/data/flora';
+import { TRAIT_TEXT } from '@/data/enemies';
 import { IMAGES } from '@/data/images';
 import { STATUS_EFFECTS } from '@/data/statusEffects';
 import { t } from '@/i18n';
@@ -186,6 +187,7 @@ export class BattleScene {
     const leader = h('div.leader', {}, [
       h('div.leader-portrait', {}, img(IMAGES.leaderPortrait)),
       h('div.leader-frame', {}, img(IMAGES.leaderFrame)),
+      this.floraBadge,
       block,
     ]);
     const hpPlate = h('div.leader-hp', {}, [img(IMAGES.icon.hp, 'leader-hp-icon'), hpBar, forecastLabel]);
@@ -251,11 +253,18 @@ export class BattleScene {
       h('div.enemy-shadow'),
       intent,
       sprite,
-      h('div.enemy-info', {}, [h('div.enemy-name', {}, this.combat.isEcho(e) ? `残響・${enemyName(e.def)}` : enemyName(e.def)), h('div.enemy-hp', {}, [block, h('div.bar.bar-enemy', {}, [hpLag, hpFill, hpText])]), statuses]),
+      h('div.enemy-info', {}, [h('div.enemy-name', {}, this.combat.isEcho(e) ? `残響・${enemyName(e.def)}` : enemyName(e.def)), h('div.enemy-immune'), h('div.enemy-hp', {}, [block, h('div.bar.bar-enemy', {}, [hpLag, hpFill, hpText])]), statuses]),
     ]);
     el.style.left = `${this.enemyX(e.index)}px`;
     el.style.top = `${ENEMY_FOOT_Y}px`;
-    attachTooltip(sprite, () => ({ title: enemyName(e.def), body: enemyDesc(e.def) }));
+    attachTooltip(sprite, () => {
+      const lines = [enemyDesc(e.def)];
+      // 初見殺しの特性（ボス戦のボスだけ）
+      if (this.combat.kind === 'boss') {
+        for (const tr of e.def.traits ?? []) lines.push(`◆ ${TRAIT_TEXT[tr]}`);
+      }
+      return { title: enemyName(e.def), body: lines.join('\n') };
+    });
     attachTooltip(intent, () => {
       const it = this.combat.intentOf(this.combat.enemies[e.index]);
       if (!it) return null;
@@ -329,6 +338,12 @@ export class BattleScene {
     const v = this.enemyViews.get(index);
     const e = this.combat.enemies[index];
     if (!v || !e) return;
+    // 通らない攻撃（初見殺し）の表示
+    const tag = v.el.querySelector<HTMLElement>('.enemy-immune');
+    if (tag) {
+      tag.textContent = e.immune === 'magic' ? '🛡 魔法無効（攻撃のみ）' : e.immune === 'physical' ? '🛡 攻撃無効（魔法のみ）' : '';
+      tag.classList.toggle('on', !!e.immune);
+    }
     clear(v.intent);
     const it = this.combat.intentOf(e);
     if (!it) {
@@ -400,6 +415,16 @@ export class BattleScene {
   // =========================================================
   // プレイヤー・共通表示
   // =========================================================
+  /** アイコンの右下に出る、仲間フローラの表示（押すとフローラのメニュー） */
+  private floraBadge = h('div.flora-badge', { onclick: () => ui.hudHandlers.onFlora?.() }, '🌸');
+
+  private renderFloraBadge(): void {
+    const on = this.combat.floraActive;
+    this.floraBadge.style.display = on ? '' : 'none';
+    this.floraBadge.classList.toggle('ready', on && !!this.combat.floraOffer);
+    this.floraBadge.title = on ? (this.combat.floraOffer ? `フローラ：${this.combat.floraOffer.name}` : 'フローラ') : '';
+  }
+
   private renderPlayer(): void {
     const s = this.vState.get('p')!;
     const pct = Math.max(0, (s.hp / s.maxHp) * 100);
@@ -504,15 +529,18 @@ ${t('status.turnsLeft', { n: turns })}` : '') }));
 
   /** 手札のカードの「使える/使えない」表示と数値を更新 */
   private refreshHandState(): void {
+    this.renderFloraBadge();
     for (const c of this.combat.hand) {
       const el = this.cardEls.get(c.uid);
       if (!el) continue;
       const def = getCard(c.cardId);
       const cost = this.combat.costOf(c.uid);
-      const ok = this.combat.phase === 'player' && cost <= this.combat.player.ap;
+      const ok = this.combat.canPlay(c.uid).ok;
       if (def.cost !== 'X') updateCardCost(el, cost, cost < def.cost);
       el.classList.toggle('playable', ok);
       el.classList.toggle('unplayable', !ok);
+      // 初見殺し・ろうそくの短さ：カードが裏向きで見えない
+      el.classList.toggle('blind', this.combat.isBlind(c.uid));
       updateCardNumbers(el, def, this.combat.cardNumbers(def, null));
     }
   }
@@ -727,6 +755,12 @@ ${t('status.turnsLeft', { n: turns })}` : '') }));
   private checkPlayable(uid: string): boolean {
     const r = this.combat.canPlay(uid);
     if (r.ok) return true;
+    if (r.reason === 'limit' || r.reason === 'type') {
+      Audio.play('se_error');
+      this.flashHint(r.reason === 'limit' ? 'このターンは、もう1枚使った（1ターンに1枚まで）' : 'この相手には、攻撃カードしか使えない');
+      const el = this.cardEls.get(uid);
+      if (el) el.classList.add('shake-no'), setTimeout(() => el.classList.remove('shake-no'), 400);
+    }
     if (r.reason === 'ap') {
       Audio.play('se_error');
       this.flashHint(t('battle.notEnoughAp'));
@@ -1260,6 +1294,13 @@ ${t('status.turnsLeft', { n: turns })}` : '') }));
         ui.stage.fxLayer.append(icon);
         await animate(icon, [{ opacity: 0, transform: 'translate(-50%,-50%) scale(0.4)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1.2)', offset: 0.4 }, { opacity: 0, transform: 'translate(-50%,-80%) scale(1)' }], { duration: 800 });
         icon.remove();
+        break;
+      }
+      case 'immune': {
+        Audio.play('se_block');
+        const p = { x: this.enemyX(ev.index), y: ENEMY_FOOT_Y - 200 };
+        fx.floatText(p.x, p.y - 100, '無効！', 'float-debuff');
+        await wait(250);
         break;
       }
       case 'dialogue': {

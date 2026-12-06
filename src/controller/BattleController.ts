@@ -9,12 +9,12 @@
 //  4. 勝敗が決まったら結果を返す
 // =============================================================
 import { Audio } from '@/core/AudioManager';
-import { BALANCE, zoneOfFloor } from '@/config/balance';
+import { zoneOfFloor } from '@/config/balance';
 import { BOSS_BGM, fightBgm } from '@/data/audio';
 import { getStage, getZone } from '@/data/floors';
 import { getItem } from '@/data/items';
 import { Combat, type BattleKind } from '@/model/Combat';
-import { generateEncounter } from '@/model/FloorGenerator';
+import { echoBossFloor, generateEncounter } from '@/model/FloorGenerator';
 import { wait } from '@/view/dom';
 import { ui } from '@/view/ui';
 import { BattleScene } from '@/view/scenes/BattleScene';
@@ -30,13 +30,14 @@ export async function runBattle(ctx: GameController, kind: BattleKind, enemyIds?
   const gs = ctx.gs!;
   const floor = gs.data.floor;
   const ids = enemyIds ?? generateEncounter(floor, kind, gs.rng);
-  const combat = new Combat(gs, ids, kind, floor, gs.rng);
+  // 91〜99階：かつてのボスは、元いた階の強さ・特性で蘇る
+  const echoAt = kind === 'boss' ? echoBossFloor(floor) : null;
+  const combat = new Combat(gs, ids, kind, echoAt ?? floor, gs.rng);
+  combat.echoMode = echoAt !== null;
   const zone = getZone(zoneOfFloor(floor));
 
   const bossId = ids.find((id) => BOSS_BGM[id]);
-  // 90階以降の「かつてのボス」との戦いは、そのボス自身の曲が流れる
-  const echoBgm = floor >= BALANCE.ECHO_BOSS_FLOOR && kind !== 'boss' ? BOSS_BGM[ids[0]] : undefined;
-  Audio.playBgm(echoBgm ?? (kind === 'boss' ? (bossId && BOSS_BGM[bossId]) || 'bgm_boss' : fightBgm(floor, kind)), 0.6);
+  Audio.playBgm((kind === 'boss' ? (bossId && BOSS_BGM[bossId]) || 'bgm_boss' : fightBgm(floor, kind)), 0.6);
   Audio.play('se_door');
 
   let scene!: BattleScene;

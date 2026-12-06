@@ -11,7 +11,7 @@
 // =============================================================
 import { Audio } from '@/core/AudioManager';
 import { BALANCE } from '@/config/balance';
-import { ENEMIES } from '@/data/enemies';
+import { ENEMIES, TRAIT_TEXT } from '@/data/enemies';
 import { FLORA_LINES } from '@/data/flora';
 import type { Combat } from '@/model/Combat';
 import { FLORA_HIDDEN_COST, FLORA_HIDDEN_MAX, floraDoubleNumber, floraHiddenBlock, floraJumpTarget, type FloraNumber } from '@/model/Flora';
@@ -50,6 +50,7 @@ export function nextBossInfo(floor: number): string {
   const boss = ENEMIES.filter((e) => e.kind === 'boss' && e.bossFloor !== undefined && e.bossFloor >= floor).sort((a, b) => a.bossFloor! - b.bossFloor!)[0];
   if (!boss) return 'この先に、もう大きな気配はありません。……あとは、私たちだけです。';
   const lines = [`${boss.bossFloor}階に、「${boss.name}」がいます。`, boss.description];
+  for (const tr of boss.traits ?? []) lines.push(`◆ ${TRAIT_TEXT[tr]}`);
   if (boss.enrage) lines.push('体力が半分を切ると、姿を変えて、もっと激しく襲ってきます。');
   if (boss.actions.some((a) => a.effects.some((e) => e.kind === 'drainAp'))) lines.push('行動する力を、奪ってくる攻撃があります。');
   if (boss.actions.some((a) => a.effects.some((e) => e.kind === 'junk'))) lines.push('役に立たないカードを、山札に混ぜてきます。');

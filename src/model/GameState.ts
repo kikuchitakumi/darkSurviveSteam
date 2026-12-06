@@ -73,6 +73,8 @@ export interface RunData {
   floraDeck?: DeckCard[];
   /** ろうそくの長さ（古いセーブには無い。無ければ満タン） */
   candle?: number;
+  /** ろうそくが尽きて削られた、最大HPの量（ろうそくを足すと戻る） */
+  maxHpLoss?: number;
   /** このランに反映したスキルツリーのスキル（ID） */
   skills?: string[];
   /** 済ませた物語イベント（ID の配列。古いセーブには無い） */
@@ -163,16 +165,26 @@ export class GameState {
   burnCandle(amount: number): boolean {
     if (!this.candleOn || amount <= 0) return false;
     this.data.candle = Math.max(0, this.candle - amount);
-    if (this.data.candle <= 0) this.data.hp = 0;
     this.changed();
     return this.data.candle <= 0;
+  }
+
+  /** ろうそくが尽きている間、最大HPが削られる（最大HPは1未満にならない。死にはしない） */
+  drainMaxHp(amount: number): void {
+    const room = Math.max(0, this.maxHp - 1);
+    const d = Math.min(room, Math.max(0, Math.round(amount)));
+    if (d <= 0) return;
+    this.data.maxHpLoss = (this.data.maxHpLoss ?? 0) + d;
+    this.data.hp = Math.max(1, Math.min(this.data.hp, this.maxHp));
+    this.changed();
   }
 
   /** ろうそくを増やす（負の値で減らす）。実際に変わった量を返す */
   addCandle(amount: number): number {
     const before = this.candle;
     this.data.candle = Math.max(0, Math.min(this.candleMax, before + amount));
-    if (this.data.candle <= 0 && this.candleOn) this.data.hp = 0;
+    // ろうそくを足すと、削られていた最大HPも、足した分だけ戻る
+    if (amount > 0 && (this.data.maxHpLoss ?? 0) > 0) this.data.maxHpLoss = Math.max(0, (this.data.maxHpLoss ?? 0) - Math.round(amount));
     this.changed();
     return this.data.candle - before;
   }
@@ -227,7 +239,7 @@ export class GameState {
   }
 
   get maxHp(): number {
-    return BALANCE.BASE_HP + this.stats.hp * BALANCE.HP_PER_POINT;
+    return Math.max(1, BALANCE.BASE_HP + this.stats.hp * BALANCE.HP_PER_POINT - (this.data.maxHpLoss ?? 0));
   }
 
   get hp(): number {

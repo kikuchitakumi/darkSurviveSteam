@@ -42,19 +42,22 @@ function enemyCount(floor: number, rng: Random): number {
   return rng.weighted([1, 2, 3], (n) => (n === 1 ? 25 : n === 2 ? 45 : 30));
 }
 
+/**
+ * 91〜99階は「かつてのボス」が1体ずつ蘇る一本道（91階＝10階のボス、…、99階＝90階のボス）。
+ * そのボスが元いた階を返す（残響の階でなければ null）
+ */
+export function echoBossFloor(floor: number): number | null {
+  return floor > BALANCE.ECHO_BOSS_FLOOR && floor < BALANCE.MAX_FLOOR ? (floor - BALANCE.ECHO_BOSS_FLOOR) * BALANCE.BOSS_INTERVAL : null;
+}
+
 /** 戦闘の敵編成を決める（敵IDの配列） */
 export function generateEncounter(floor: number, kind: 'normal' | 'elite' | 'boss', rng: Random): string[] {
   const zone = zoneOfFloor(floor);
   if (kind === 'boss') {
-    const boss = ENEMIES.find((e) => e.kind === 'boss' && e.bossFloor === floor)
-      ?? ENEMIES.filter((e) => e.kind === 'boss' && (e.bossFloor ?? 0) <= floor).pop()!;
-    return [boss.id];
-  }
-  // 90階以降は、道中の敵が全員「かつてのボス」になる（ボス戦以外の強さに弱められて出る）
-  if (floor >= BALANCE.ECHO_BOSS_FLOOR) {
-    const echoes = ENEMIES.filter((e) => e.kind === 'boss' && e.id !== 'boss_flora');
-    const n = kind === 'elite' ? 1 : rng.chance(0.5) ? 1 : 2;
-    return Array.from({ length: n }, () => rng.pick(echoes).id);
+    const at = echoBossFloor(floor) ?? floor;
+    const boss = ENEMIES.find((e) => e.kind === 'boss' && e.bossFloor === at)
+      ?? ENEMIES.filter((e) => e.kind === 'boss' && (e.bossFloor ?? 0) <= at).pop()!;
+    return boss.twin ? [boss.id, boss.twin] : [boss.id];
   }
   if (kind === 'elite') {
     const elites = ENEMIES.filter((e) => e.kind === 'elite' && e.zones.includes(zone));

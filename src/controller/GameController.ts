@@ -28,7 +28,7 @@ import { t } from '@/i18n';
 import { GameState } from '@/model/GameState';
 import { Content } from '@/services/content';
 import { rollStats } from '@/model/StatRoller';
-import { generateRoutes, isBossFloor } from '@/model/FloorGenerator';
+import { echoBossFloor, generateRoutes, isBossFloor } from '@/model/FloorGenerator';
 import { useItemOutOfBattle } from '@/model/Outcomes';
 import type { RouteType } from '@/model/types';
 import { asset, button, h, wait } from '@/view/dom';
@@ -57,14 +57,6 @@ import { towerBgm } from '@/data/audio';
 import { openFloraMenu } from '@/view/panels/FloraPanel';
 import { LITE_MODE } from '@/core/device';
 import { shardsForRun, skillBonus } from '@/data/skillTree';
-
-/** 90階以降、戦闘の扉は「かつてのボス」の気配になる */
-function echoDoor(floor: number, r: RouteType): { label: string; sub: string } | null {
-  if (floor < BALANCE.ECHO_BOSS_FLOOR || floor % BALANCE.BOSS_INTERVAL === 0) return null;
-  if (r === 'battle') return { label: '残響', sub: 'かつて倒したボスの気配がする……。' };
-  if (r === 'elite') return { label: '残響（危険）', sub: '倒したはずの主が、こちらを見ている……。' };
-  return null;
-}
 
 type RouteResult = 'ok' | 'lost' | 'clear';
 
@@ -252,6 +244,12 @@ export class GameController {
         }
       }
 
+      // ---- 91〜99階：かつてのボスが1体ずつ蘇る一本道（扉の選択なし。戦闘だけ） ----
+      if (echoBossFloor(floor) !== null && !gs.data.chosenRoute) {
+        gs.data.currentRoutes = ['boss'];
+        gs.data.chosenRoute = 'boss';
+      }
+
       // ---- 2F以降：選択肢を決める（再開時は保存済みのものを使う） ----
       if (!gs.data.currentRoutes) {
         gs.data.currentRoutes = this.debugRoutes ?? generateRoutes(floor, gs.rng, gs.totalKeys > 0);
@@ -260,10 +258,6 @@ export class GameController {
       }
       const picked = gs.data.chosenRoute ?? (await this.chooseRoute(gs.data.currentRoutes));
       if (picked === 'redo') continue;
-      if (picked === 'dead') {
-        await this.gameOver();
-        return;
-      }
       const route: RouteType = picked;
       gs.data.chosenRoute = route;
       this.save();
@@ -375,7 +369,7 @@ export class GameController {
   // =========================================================
   // 2F以降：分かれ道
   // =========================================================
-  private async chooseRoute(routes: RouteType[]): Promise<RouteType | 'dead' | 'redo'> {
+  private async chooseRoute(routes: RouteType[]): Promise<RouteType | 'redo'> {
     const gs = this.gs!;
     const floor = gs.data.floor;
     const zone = getZone(zoneOfFloor(floor));
@@ -395,8 +389,8 @@ export class GameController {
           x: xs[i],
           y: 690,
           height: r === 'boss' ? 540 : 460,
-          label: dark ? t('candle.hiddenDoor') : echoDoor(floor, r)?.label ?? ROUTE_VISUALS[r].label,
-          sub: dark ? '' : echoDoor(floor, r)?.sub ?? ROUTE_VISUALS[r].description,
+          label: dark ? t('candle.hiddenDoor') : ROUTE_VISUALS[r].label,
+          sub: dark ? '' : ROUTE_VISUALS[r].description,
           clickable: true,
           cls: dark ? 'route-shadowed' : `route-${r}`,
         })),
@@ -405,15 +399,13 @@ export class GameController {
     await this.floorBanner(floor);
     ui.msg.say(isBossFloor(floor) ? t('floor.bossWarning') : `${gs.rng.pick(zone.flavor)}\n${t('floor.choose')}`, { wait: false });
     // 扉を選んでいる間も、ろうそくは減り続ける（メニューなどを開いている間は止まる）
-    let dead = false;
-    let stop!: () => void;
-    const died = new Promise<'dead'>((resolve) => {
-      const timer = window.setInterval(() => {
-        if (isModalOpen() || !gs.candleOn) return;
-        if (gs.burnCandle(BALANCE.CANDLE.ROUTE_PER_SEC)) { dead = true; stop(); resolve('dead'); }
-      }, 1000);
-      stop = () => window.clearInterval(timer);
-    });
+    const timer = window.setInterval(() => {
+      if (isModalOpen() || !gs.candleOn) return;
+      // ろうそくが尽きたら、死ぬ代わりに最大HPが1ずつ削られていく
+      if (gs.candle <= 0) gs.drainMaxHp(BALANCE.CANDLE.EMPTY_MAXHP_PER_SEC);
+      else gs.burnCandle(BALANCE.CANDLE.ROUTE_PER_SEC);
+    }, 1000);
+    const stop = () => window.clearInterval(timer);
     // フローラの力：扉の先を視る／階数が変わったら選び直す
     let redo!: () => void;
     const redoP = new Promise<'redo'>((resolve) => (redo = () => resolve('redo')));
@@ -427,16 +419,12 @@ export class GameController {
       });
       this.routeReveal = null;
     } : null;
-    const id = await Promise.race([scene.waitPick(), died, redoP]);
+    const id = await Promise.race([scene.waitPick(), redoP]);
     this.routeRedo = null;
     this.routeReveal = null;
     stop();
     ui.msg.hide();
     if (id === 'redo') return 'redo';
-    if (dead || id === 'dead') {
-      await ui.msg.say(t('candle.out'));
-      return 'dead';
-    }
     return routes[Number(id)];
   }
 

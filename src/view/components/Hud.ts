@@ -64,7 +64,8 @@ export class Hud {
     const seed = h('div.hud-seed');
     const candleFill = h('div.bar-fill.candle');
     const candle = h('div.hud-candle', {}, [h('span.candle-icon', {}, '🕯'), h('div.bar', {}, [candleFill])]);
-    attachTooltip(candle, () => (this.gs ? { title: t('candle.title'), body: `${Math.round(this.gs.candle)} / ${this.gs.candleMax}` } : null));
+    attachTooltip(candle, () => (this.gs ? { title: t('candle.title'), body: `${Math.round(this.gs.candle)} / ${this.gs.candleMax}
+灯りが尽きると、最大HPが削られていく。` } : null));
 
     const hpBox = h('div.hud-hp', {}, [img(IMAGES.icon.hp, 'hud-icon'), h('div.bar.bar-hp', {}, [hpLag, hpFill, hpText])]);
     attachTooltip(hpBox, () => (this.gs ? { title: 'HP', body: `${this.gs.hp} / ${this.gs.maxHp}\n${t('stat.hp.desc')}` } : null));

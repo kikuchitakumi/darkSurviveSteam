@@ -27,7 +27,7 @@ import { createCardEl } from '../components/CardView';
 import { FrameBudget } from './frameBudget';
 import { IS_MOBILE, LITE_MODE } from '@/core/device';
 import {
-  BODY_D, CARD_H, CARD_W, FRONT_Z, TYPE_COLOR, artTexture, blobTexture, boxWall, buildEnvMap, frameMapsFor, gemMat, geometries, invisible,
+  BODY_D, CARD_H, CARD_W, FRONT_Z, TYPE_COLOR, artTexture, backTexture, blobTexture, boxWall, buildEnvMap, frameMapsFor, gemMat, geometries, invisible,
   ironMetal, orbGlass, readDescTokens, renderCostNumber, renderFace, renderPlate, trimMetal,
 } from './cardAssets';
 
@@ -79,6 +79,8 @@ class Card3D {
   private shadow: THREE.Mesh;
   private sheen: THREE.Mesh | null = null;
   private motes: THREE.Points;
+  /** 裏向き（ブラインド）の覆い */
+  private cover: THREE.Mesh | null = null;
   private faceKey = '';
   private plateKey = '';
   private costKey = '';
@@ -206,6 +208,17 @@ class Card3D {
   /** DOM の内容（説明文・コスト・名前）に合わせて、文字のテクスチャを更新する */
   updateContent(el: HTMLElement): void {
     const g = geometries();
+    // 裏向き（ブラインド）：カードの前面を、カードの裏で覆い隠す
+    const blind = el.classList.contains('blind');
+    if (blind && !this.cover) {
+      const mat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      this.mats.push(mat);
+      backTexture().then((tex) => { mat.map = tex; mat.needsUpdate = true; });
+      this.cover = new THREE.Mesh(g.face, mat);
+      this.cover.position.set(0, 0, FRONT_Z + 30);
+      this.tilt.add(this.cover);
+    }
+    if (this.cover) this.cover.visible = blind;
     const descEl = el.querySelector<HTMLElement>('.card-desc-inner');
     const long = !!el.querySelector('.card-desc.long');
     const faceKey = `${this.def.id}|${this.def.rarity}|${long}|${descEl?.innerHTML ?? ''}`;

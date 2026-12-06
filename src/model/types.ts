@@ -149,6 +149,8 @@ export interface CardDef {
   effects: Effect[];
   /** true: 使用後に廃棄（この戦闘中デッキから除外） */
   exhaust?: boolean;
+  /** 手札に持ったままターンを終えると、このダメージを受ける（焼印など） */
+  heldDamage?: number;
   /** カードイラストの画像パス（assets/ からの相対） */
   image: string;
   /** 基本価格（ショップ） */
@@ -237,6 +239,23 @@ export interface EnemyActionDef {
   weight?: number;
 }
 
+/**
+ * ボスの「初見殺し」特性。
+ *  全体に効くもの：heldBrand / oneCard / apCap / blind / randomCost / attackOnly / luckAttacks
+ *  その敵だけに効くもの：immuneMagic / immunePhysical / alternate
+ */
+export type BossTrait =
+  | 'heldBrand' // 手札に持っていると15ダメージを受ける「焼印」3枚が、デッキに混ざる
+  | 'oneCard' // 1ターンに1枚しかカードを使えない
+  | 'apCap' // APが2になる
+  | 'blind' // 手札のカードが裏向きで見えない
+  | 'randomCost' // デッキのカードのコストが、1〜3のランダムになる
+  | 'attackOnly' // 攻撃カード以外は使えない
+  | 'luckAttacks' // 全てのカードの攻撃が「運」で計算される
+  | 'immuneMagic' // 魔法が通らない（攻撃しか通らない）
+  | 'immunePhysical' // 物理が通らない（魔法しか通らない）
+  | 'alternate'; // 1ターンごとに「魔法しか通らない」「攻撃しか通らない」が入れ替わる
+
 /** 戦闘中の会話（HP が一定以下になった時に、ボスや仲間が話す） */
 export interface EnemyLine {
   /** HP の割合がこれ以下になった時（1 なら戦闘開始時） */
@@ -287,6 +306,10 @@ export interface EnemyDef {
   enrage?: EnemyEnrage;
   /** 戦闘中の会話（任意） */
   lines?: EnemyLine[];
+  /** 初見殺しの特性（ボス戦のボスだけ） */
+  traits?: BossTrait[];
+  /** 一緒に出る双子（ボス戦でだけ、この敵も同時に出る） */
+  twin?: string;
   image: string;
   /** 画面上の表示サイズ倍率（1 = 標準） */
   scale?: number;

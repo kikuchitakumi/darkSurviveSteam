@@ -196,6 +196,7 @@ export const ENEMIES: EnemyDef[] = [
   {
     id: 'boss_flesh_warden', name: '肉塊の番人', description: '下層への侵入者を阻む、巨大な肉の塊。傷つくほど増殖し、傷跡を撒き散らす。',
     kind: 'boss', zones: [1], bossFloor: 10, hp: 44, pattern: 'cycle', image: 'images/enemies/boss_flesh_warden.png', scale: 1.5,
+    traits: ['heldBrand', 'randomCost'],
     actions: [
       atk('slam', '叩きつけ', 7),
       blk('harden', '硬化', 8),
@@ -210,6 +211,7 @@ export const ENEMIES: EnemyDef[] = [
   {
     id: 'boss_stitched_nurse', name: '縫われた看護婦', description: '患者を「治療」し続ける看護婦。その手術は、患者が動かなくなるまで終わらない。',
     kind: 'boss', zones: [1], bossFloor: 20, hp: 46, pattern: 'cycle', image: 'images/enemies/boss_stitched_nurse.png', scale: 1.4,
+    traits: ['apCap', 'randomCost'],
     actions: [
       debuff('anesthesia', '麻酔', 'weak', 2),
       drain('needle', '麻酔針', 1, [{ kind: 'status', status: 'weak', amount: 1, target: 'player' }]),
@@ -224,6 +226,7 @@ export const ENEMIES: EnemyDef[] = [
   {
     id: 'boss_writhing_researcher', name: '蠢く研究者', description: '自らを実験台にした主任研究者。追い詰められると、自分自身を「完成」させる。',
     kind: 'boss', zones: [2], bossFloor: 30, hp: 48, pattern: 'cycle', image: 'images/enemies/boss_writhing_researcher.png', scale: 1.45,
+    traits: ['blind', 'heldBrand'],
     actions: [
       { id: 'summon', name: '実験体を解放', intent: 'special', effects: [{ kind: 'summon', enemyId: 'vat_leech' }] },
       atk('tendril', '触腕', 6, 2),
@@ -237,7 +240,9 @@ export const ENEMIES: EnemyDef[] = [
   },
   {
     id: 'boss_twin_hound', name: '双頭の猟犬', description: '二つの頭を持つ巨大な猟犬。獲物を逃さず、傷つくほど速くなる。',
-    kind: 'boss', zones: [2], bossFloor: 40, hp: 52, pattern: 'cycle', image: 'images/enemies/boss_twin_hound.png', scale: 1.45,
+    kind: 'boss', zones: [2], bossFloor: 40, hp: 34, pattern: 'cycle', image: 'images/enemies/boss_twin_hound.png', scale: 1.45,
+    traits: ['immuneMagic'],
+    twin: 'boss_twin_hound_b',
     actions: [
       atk('twin_bite', '双頭の牙', 6, 2),
       buff('howl', '遠吠え', 'strength', 3),
@@ -250,8 +255,24 @@ export const ENEMIES: EnemyDef[] = [
     },
   },
   {
+    id: 'boss_twin_hound_b', name: '双頭の猟犬（影）', description: '猟犬のもう一つの頭。実体がなく、剣では斬れない。',
+    kind: 'boss', zones: [2], hp: 34, pattern: 'cycle', image: 'images/enemies/boss_twin_hound.png', scale: 1.3,
+    traits: ['immunePhysical'],
+    actions: [
+      atk('shadow_bite', '影の牙', 6, 2),
+      buff('shadow_howl', '影の遠吠え', 'strength', 3),
+      { id: 'shadow_pounce', name: '影の飛びかかり', intent: 'attack', effects: [{ kind: 'attack', amount: 14 }, { kind: 'status', status: 'weak', amount: 1, target: 'player' }] },
+      drain('shadow_chase', '追い詰める', 1, [{ kind: 'attack', amount: 8 }]),
+    ],
+    enrage: {
+      hpBelow: 0.5, name: '影が吠える', statuses: [{ status: 'strength', amount: 4 }],
+      actions: [atk('shadow_frenzy', '影の乱撃', 5, 4), { id: 'shadow_pounce2', name: '影の飛びかかり', intent: 'attack', effects: [{ kind: 'attack', amount: 18 }, { kind: 'status', status: 'weak', amount: 2, target: 'player' }] }, drain('shadow_chase2', '追い詰める', 2, [{ kind: 'attack', amount: 10 }])],
+    },
+  },
+  {
     id: 'boss_belfry_wraith', name: '鐘楼の亡霊', description: '鐘を鳴らすたびに、誰かが死ぬという。鐘の音は、行動する力を奪う。',
     kind: 'boss', zones: [3], bossFloor: 50, hp: 50, pattern: 'cycle', image: 'images/enemies/boss_belfry_wraith.png', scale: 1.5,
+    traits: ['oneCard', 'blind'],
     actions: [
       { id: 'toll', name: '弔鐘', intent: 'debuff', effects: [{ kind: 'status', status: 'weak', amount: 2, target: 'player' }, { kind: 'status', status: 'frail', amount: 2, target: 'player' }] },
       atk('wail', '嘆き', 4, 3),
@@ -267,6 +288,7 @@ export const ENEMIES: EnemyDef[] = [
   {
     id: 'boss_parasite_mother', name: '寄生体マザー', description: '塔中に寄生体をばら撒く母体。傷が深くなると羽化し、群れを呼ぶ。',
     kind: 'boss', zones: [3], bossFloor: 60, hp: 54, pattern: 'cycle', image: 'images/enemies/boss_parasite_mother.png', scale: 1.55,
+    traits: ['alternate', 'heldBrand'],
     actions: [
       { id: 'brood', name: '産卵', intent: 'special', effects: [{ kind: 'summon', enemyId: 'rot_rat' }, { kind: 'block', amount: 6 }] },
       debuff('spores', '胞子', 'poison', 6),
@@ -281,6 +303,7 @@ export const ENEMIES: EnemyDef[] = [
   {
     id: 'boss_iron_executioner', name: '鋼鉄の処刑人', description: '巨大な鉈を引きずる処刑人。決して止まらず、決して許さない。',
     kind: 'boss', zones: [4], bossFloor: 70, hp: 60, pattern: 'cycle', image: 'images/enemies/boss_iron_executioner.png', scale: 1.6,
+    traits: ['attackOnly', 'apCap'],
     stunImmune: true,
     actions: [
       blk('advance', '前進', 12),
@@ -296,6 +319,7 @@ export const ENEMIES: EnemyDef[] = [
   {
     id: 'boss_abyss_priest', name: '深淵の司祭', description: '深淵の神に仕える司祭。信徒を盾にし、信徒の命を力に変える。',
     kind: 'boss', zones: [4], bossFloor: 80, hp: 52, pattern: 'cycle', image: 'images/enemies/boss_abyss_priest.png', scale: 1.5,
+    traits: ['apCap', 'oneCard', 'blind'],
     actions: [
       { id: 'call', name: '信徒の召喚', intent: 'special', effects: [{ kind: 'summon', enemyId: 'black_zealot' }] },
       { id: 'dark_rite', name: '暗黒の儀式', intent: 'buff', effects: [{ kind: 'status', status: 'strength', amount: 3, target: 'allAllies' }, { kind: 'block', amount: 10, target: 'allAllies' }] },
@@ -310,6 +334,7 @@ export const ENEMIES: EnemyDef[] = [
   {
     id: 'boss_tower_heart', name: '塔の心臓', description: '塔全体に血を送り続ける巨大な心臓。鼓動が乱れるとき、最も危険になる。',
     kind: 'boss', zones: [5], bossFloor: 90, hp: 64, pattern: 'cycle', image: 'images/enemies/boss_tower_heart.png', scale: 1.6,
+    traits: ['luckAttacks', 'heldBrand', 'randomCost'],
     startStatus: [{ status: 'regen', amount: 30 }],
     actions: [
       atk('pulse', '脈動', 4, 4),
@@ -389,3 +414,17 @@ export function getEnemy(id: string): EnemyDef {
   if (!e) throw new Error(`Unknown enemy id: ${id}`);
   return e;
 }
+
+/** 初見殺しの特性の説明（敵の説明に出す） */
+export const TRAIT_TEXT: Record<string, string> = {
+  heldBrand: '「焼印」が3枚デッキに混ざる。手札に持ったままターンを終えると、15ダメージを受ける。',
+  oneCard: '1ターンに、カードを1枚しか使えない。',
+  apCap: 'APが2までしか使えない。',
+  blind: '手札のカードが裏向きになり、中身が見えない。',
+  randomCost: 'デッキのカードのコストが、1〜3のランダムになる。',
+  attackOnly: '攻撃カード以外は、使えない。',
+  luckAttacks: '全てのカードの攻撃が、攻撃力や魔力ではなく「運」で決まる。',
+  immuneMagic: '魔法が通らない（攻撃しか通らない）。',
+  immunePhysical: '剣などの攻撃が通らない（魔法しか通らない）。',
+  alternate: '1ターンごとに、「魔法しか通らない」と「攻撃しか通らない」が入れ替わる。',
+};

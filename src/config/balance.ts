@@ -182,6 +182,11 @@ export const BALANCE = {
     DOOR_SHADOW_BELOW: 0.3,
     /** この割合を下回ると、画面の数字が全て赤くなる（フローラが倍にできる） */
     ALL_RED_BELOW: 0.2,
+    /** ろうそくが尽きている間に削られる最大HP：扉の選択中は1秒ごと／戦闘中は1ターンごと（死にはしない） */
+    EMPTY_MAXHP_PER_SEC: 1,
+    EMPTY_MAXHP_PER_TURN: 3,
+    /** この割合を下回ると、手札のカードが裏向きになることがある（40%未満で35%、20%未満で70%の確率） */
+    CARD_BLIND_BELOW: 0.4,
     /** ろうそく（アイテム）の回復量 */
     ITEM_RESTORE: 35,
   },

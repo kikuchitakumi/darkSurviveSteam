@@ -287,3 +287,11 @@
 .intent[data-tall] .intent-badges { left: 100%; bottom: auto; top: 50%; transform: translateY(-50%); margin: 0 0 0 10px; }
 
 .is-talking .hand, .is-talking .card-gl-canvas { visibility: hidden; }
+
+/* 初見殺し：通らない攻撃の表示 */
+.enemy-immune { display: none; font-size: 22px; color: #9fd0ff; text-shadow: 0 0 6px #000; text-align: center; }
+.enemy-immune.on { display: block; }
+/* アイコンの右下に出る、仲間フローラ */
+.flora-badge { position: absolute; right: 18px; bottom: 34px; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; background: rgba(40, 14, 44, 0.92); border: 2px solid #c98ad8; cursor: pointer; z-index: 6; pointer-events: auto; }
+.flora-badge.ready { box-shadow: 0 0 14px #ff8fd0, 0 0 4px #fff inset; animation: floraReady 1.4s ease-in-out infinite; }
+@keyframes floraReady { 50% { transform: scale(1.12); } }

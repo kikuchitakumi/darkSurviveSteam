@@ -24,7 +24,7 @@ import { getEnemy } from '@/data/enemies';
 import { getItem } from '@/data/items';
 import { Random } from '@/core/Random';
 import type { DeckCard, GameState } from './GameState';
-import type { CardDef, Effect, EnemyActionDef, EnemyDef, IntentType, StatusId, ValueFormula, ValueSource } from './types';
+import type { BossTrait, CardDef, Effect, EnemyActionDef, EnemyDef, IntentType, StatusId, ValueFormula, ValueSource } from './types';
 
 // -------------------------------------------------------------
 // 型定義
@@ -55,6 +55,8 @@ export interface EnemyInstance {
   firedLines?: Set<number>;
   /** 次の行動を飛ばす（ためらい） */
   skipNext?: boolean;
+  /** 通らない攻撃（初見殺しの特性）。magic = 魔法が通らない / physical = 攻撃（物理）が通らない */
+  immune?: 'magic' | 'physical' | null;
 }
 
 /** 戦闘で起きた出来事（View がこれを順番に演出する） */
@@ -84,6 +86,7 @@ export type CombatEvent =
   /** フローラがカードを使った */
   | { t: 'floraAct'; cardId: string }
   /** 戦闘中の会話 */
+  | { t: 'immune'; index: number }
   | { t: 'dialogue'; lines: { name: string; text: string }[] }
   /** 仲間ヴァイスが斬りかかった */
   | { t: 'viceAct'; target: number }
@@ -180,7 +183,39 @@ export class Combat {
     private readonly rng: Random,
   ) {
     enemyIds.slice(0, BALANCE.MAX_ENEMIES).forEach((id, i) => this.enemies.push(this.createEnemy(id, i)));
+    // ボス戦のボスだけが持つ「初見殺し」の特性
+    if (kind === 'boss') {
+      for (const e of this.enemies) for (const tr of e.def.traits ?? []) {
+        if (tr === 'immuneMagic') e.immune = 'magic';
+        else if (tr === 'immunePhysical') e.immune = 'physical';
+        else if (tr === 'alternate') e.immune = 'magic';
+        else this.traits.add(tr);
+      }
+    }
   }
+
+  /**
+   * 手札のカードが裏向き（見えない）か。
+   * ボスの特性「blind」では全て裏向き。ろうそくが短い時は、カードごと・ターンごとに確率で裏向きになる
+   */
+  isBlind(uid: string): boolean {
+    if (this.hasTrait('blind')) return true;
+    const C = BALANCE.CANDLE;
+    if (!this.gs.candleOn || this.gs.candleRatio >= C.CARD_BLIND_BELOW) return false;
+    let h = this.turn * 2654435761;
+    for (let i = 0; i < uid.length; i++) h = Math.imul(h ^ uid.charCodeAt(i), 16777619);
+    const chance = this.gs.candleRatio < C.ALL_RED_BELOW ? 0.7 : 0.35;
+    return ((h >>> 0) % 100) / 100 < chance;
+  }
+
+  /** この戦闘で効いている全体の特性 */
+  readonly traits = new Set<BossTrait>();
+  hasTrait(t: BossTrait): boolean {
+    return this.traits.has(t);
+  }
+  /** カードごとの、初見殺しによるコストの固定（uid → コスト） */
+  private costOverride = new Map<string, number>();
+  private dmgCalc = false;
 
   /**
    * 戦闘外（報酬画面・ショップ）でカードの数値を表示するためのプレビュー。
@@ -214,8 +249,12 @@ export class Combat {
   /** 戦闘開始 */
   start(): void {
     const deck = this.gs.data.deck.map((c) => ({ ...c }));
+    // 初見殺し：焼印が3枚デッキに混ざる／コストがばらばらになる
+    if (this.hasTrait('heldBrand')) for (let i = 0; i < 3; i++) deck.push({ uid: `brand${i}`, cardId: 'brand' });
+    if (this.hasTrait('randomCost')) for (const d of deck) if (getCard(d.cardId).cost !== 'X') this.costOverride.set(d.uid, this.rng.int(1, this.hasTrait('apCap') ? 2 : 3));
     this.drawPile = this.rng.shuffle(deck);
     this.player.maxAp = this.gs.maxAp + this.maxApBonus;
+    if (this.hasTrait('apCap')) this.player.maxAp = Math.min(this.player.maxAp, 2);
     // 装備品による戦闘開始時の状態
     for (const s of this.gs.battleStartStatuses) this.addStatus({ side: 'player' }, s.status, s.amount);
     for (const e of this.enemies) for (const s of e.def.startStatus ?? []) this.addStatus({ side: 'enemy', index: e.index }, s.status, s.amount);
@@ -240,11 +279,13 @@ export class Combat {
   }
 
   /** カードが使えるかどうか */
-  canPlay(uid: string): { ok: boolean; reason?: 'ap' | 'phase' | 'pending' } {
+  canPlay(uid: string): { ok: boolean; reason?: 'ap' | 'phase' | 'pending' | 'limit' | 'type' } {
     if (this.phase !== 'player') return { ok: false, reason: 'phase' };
     if (this.pending) return { ok: false, reason: 'pending' };
     const c = this.hand.find((h) => h.uid === uid);
     if (!c) return { ok: false, reason: 'phase' };
+    if (this.hasTrait('oneCard') && this.cardsPlayedTurn >= 1) return { ok: false, reason: 'limit' };
+    if (this.hasTrait('attackOnly') && getCard(c.cardId).type !== 'attack') return { ok: false, reason: 'type' };
     if (this.costOf(uid) > this.player.ap) return { ok: false, reason: 'ap' };
     return { ok: true };
   }
@@ -258,7 +299,7 @@ export class Combat {
     if (!c) return 0;
     const def = getCard(c.cardId);
     if (def.cost === 'X') return 0;
-    return Math.max(0, def.cost - (this.costMods.get(uid) ?? 0));
+    return Math.max(0, (this.costOverride.get(uid) ?? def.cost) - (this.costMods.get(uid) ?? 0));
   }
 
   /**
@@ -347,6 +388,12 @@ export class Combat {
   endTurn(): void {
     if (this.phase !== 'player' || this.pending) return;
     // --- プレイヤーのターン終了処理 ---
+    // 手札に持ったままの焼印は、ダメージを与える
+    for (const h of this.hand) {
+      const dmg = getCard(h.cardId).heldDamage;
+      if (dmg) this.dealDamage({ side: 'player' }, dmg, false, 'self');
+    }
+    if (this.checkEnd()) return;
     const uids = this.hand.map((h) => h.uid);
     this.discardPile.push(...this.hand);
     this.hand = [];
@@ -395,6 +442,8 @@ export class Combat {
 
   /** 計算式の「もと」の値 */
   sourceValue(src: ValueSource): number {
+    // 初見殺し：全てのカードの攻撃を、攻撃力・魔力ではなく「運」で計算する
+    if (this.dmgCalc && this.hasTrait('luckAttacks') && (src === 'atk' || src === 'mag')) return this.gs.stats.luk;
     switch (src) {
       case 'atk': return this.effectiveAtk;
       case 'mag': return this.gs.stats.mag;
@@ -423,7 +472,9 @@ export class Combat {
   /** プレイヤーの攻撃1回あたりのダメージ（クリティカル前）。筋力は魔力を参照しない攻撃に、魔力強化は魔力を参照する攻撃に乗る */
   calcPlayerDamage(f: ValueFormula, targetIndex: number | null, fromItem = false, x = this.currentX): number {
     const s = this.player.statuses;
+    this.dmgCalc = true;
     let dmg = this.formulaValue(f, fromItem ? 'none' : 'atk', x);
+    this.dmgCalc = false;
     // 筋力・奮起は、魔力を参照しない攻撃にだけ乗る。魔力を参照する攻撃には、魔力強化が乗る
     if (!fromItem) {
       if (f.scale === 'mag') dmg += s.spellPower ?? 0;
@@ -458,9 +509,11 @@ export class Combat {
   }
 
   /** 敵の意図（頭上に表示する情報） */
-  /** 90階以降の道中に現れる「かつてのボス」（残響）か */
+  /** 91〜99階：かつてのボスが蘇る戦い（強さ・特性は元の階のまま） */
+  echoMode = false;
+  /** 残響のボスか */
   isEcho(e: EnemyInstance): boolean {
-    return this.floor >= BALANCE.ECHO_BOSS_FLOOR && this.kind !== 'boss' && e.def.kind === 'boss';
+    return this.echoMode && e.def.kind === 'boss';
   }
 
   /**
@@ -606,6 +659,12 @@ export class Combat {
             const en = this.enemies[ti];
             if (!en || en.dead) continue;
             let dmg = this.calcPlayerDamage(eff, ti, fromItem);
+            // 初見殺し：魔法／物理が通らない敵
+            const isMagic = !fromItem && eff.scale === 'mag';
+            if (!fromItem && en.immune && (en.immune === 'magic') === isMagic) {
+              this.emit({ t: 'immune', index: ti });
+              continue;
+            }
             let crit = false;
             // クリティカル判定（カードのみ。運/99×50%、威力3倍）
             if (!fromItem && this.rng.chance(this.gs.critRate)) {
@@ -901,8 +960,11 @@ export class Combat {
       delete this.player.statuses.reflect;
       this.emit({ t: 'status', target: { side: 'player' }, status: 'reflect', delta: -1, total: 0 });
     }
-    // ろうそくが減る（最初のターンは減らない）。0になったら敗北
-    if (this.turn > 1 && this.gs.burnCandle(BALANCE.CANDLE.BATTLE_TURN_COST) && this.checkEnd()) return;
+    // ろうそくが減る（最初のターンは減らない）。尽きている間は、代わりに最大HPが削られる
+    if (this.turn > 1 && this.gs.candleOn) {
+      if (this.gs.candle <= 0) this.gs.drainMaxHp(BALANCE.CANDLE.EMPTY_MAXHP_PER_TURN);
+      else this.gs.burnCandle(BALANCE.CANDLE.BATTLE_TURN_COST);
+    }
     const st = this.player.statuses;
     this.tickPoison({ side: 'player' });
     // 血の代償：毎ターン自分にダメージ
@@ -916,6 +978,7 @@ export class Combat {
     }
     // 不屈の守勢：毎ターン 防御力×N のシールド
     if ((st.fortify ?? 0) > 0) this.gainBlock({ side: 'player' }, this.calcPlayerBlock({ amount: 0, scale: 'def', mult: st.fortify! }));
+    if (this.hasTrait('apCap')) this.player.maxAp = Math.min(this.player.maxAp, 2);
     this.player.ap = Math.max(1, this.player.maxAp - this.apPenalty);
     this.apPenalty = 0;
     // 準備：前のターンに予約した、AP+2 とカード2枚
@@ -1004,6 +1067,8 @@ export class Combat {
     for (const e of this.enemies) {
       if (e.dead) continue;
       this.checkEnrage(e);
+      // 1ターンごとに、通る攻撃が入れ替わる
+      if (this.kind === 'boss' && e.def.traits?.includes('alternate')) e.immune = e.immune === 'magic' ? 'physical' : 'magic';
       const acts = e.enraged && e.def.enrage ? e.def.enrage.actions : e.def.actions;
       let a: EnemyActionDef;
       if (e.def.pattern === 'cycle') {

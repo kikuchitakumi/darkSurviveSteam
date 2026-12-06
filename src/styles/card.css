@@ -314,3 +314,7 @@
 /* 種類の違いが一目で分かるよう、種類名の帯と名札を種類の色で染める */
 .card-type { border-radius: 9px; background: color-mix(in srgb, var(--type-a) 38%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--type-a) 70%, transparent); }
 .card-plate { box-shadow: inset 0 0 0 40px color-mix(in srgb, var(--type-a) 22%, transparent); }
+
+/* 裏向き（ブラインド）：ボスの特性・ろうそくが短い時。カードの中身が見えない（軽量表示用。3D表示は CardLayer が覆う） */
+.card.blind { position: relative; }
+.card.blind::after { content: ''; position: absolute; inset: 0; border-radius: 12px; background: var(--card-back-img) center / cover no-repeat; pointer-events: none; z-index: 5; }
