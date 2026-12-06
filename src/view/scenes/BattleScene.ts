@@ -31,6 +31,7 @@ import type { Combat, CombatEvent, EnemyInstance, PendingChoice, Ref, StatusMap 
 import type { StatusId } from '@/model/types';
 import { animate, button, clear, h, img, wait } from '../dom';
 import { ui } from '../ui';
+import { LITE_MODE } from '@/core/device';
 import { createCardEl, updateCardCost, updateCardNumbers } from '../components/CardView';
 import { attachTooltip } from '../components/Tooltip';
 import { isModalOpen } from '../components/Modal';
@@ -561,6 +562,23 @@ export class BattleScene {
     window.addEventListener('pointercancel', cancel);
   }
 
+  /** プレイヤーにデバフがかかった時の演出（画面の縁が紫に染まり、中央に効果名と説明が出る） */
+  private showDebuffBanner(status: StatusId, delta: number, total: number): void {
+    const root = ui.stage.scene;
+    // 軽量モードでは画面全体の重ね合わせをしない（メモリ節約）
+    if (!LITE_MODE) {
+      const vignette = h('div.debuff-vignette');
+      root.append(vignette);
+      animate(vignette, [{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 0 }], 1100).then(() => vignette.remove());
+    }
+    const banner = h('div.debuff-banner', {}, [
+      h('div.debuff-banner-name', {}, `${statusName(status)}${status === 'stun' ? '' : ` ＋${delta}`}`),
+      h('div.debuff-banner-desc', {}, statusDesc(status, total)),
+    ]);
+    root.append(banner);
+    animate(banner, [{ opacity: 0, transform: 'translate(-50%, -50%) scaleX(0.3)' }, { opacity: 1, transform: 'translate(-50%, -50%) scaleX(1)', offset: 0.2 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], 1500).then(() => banner.remove());
+  }
+
   /** タッチ：カードを拡大表示する */
   private focusCard(uid: string): void {
     this.focusedCard = uid;
@@ -1033,7 +1051,11 @@ export class BattleScene {
           ui.particles.burst(p.x, p.y, pol === 'buff' ? 'buff' : 'debuff', 0.8);
           fx.floatText(p.x, p.y - 60, `${statusName(ev.status)}${ev.status === 'stun' ? '' : ` +${ev.delta}`}`, pol === 'buff' ? 'float-buff' : 'float-debuff');
           if (ev.target.side === 'player' && (ev.status === 'turnStrength' || ev.status === 'strength')) this.refreshHandState();
-          await wait(260);
+          // プレイヤーにデバフがかかった時：画面の縁を紫に染め、中央に効果名と説明を大きく出す
+          if (ev.target.side === 'player' && pol !== 'buff') {
+            this.showDebuffBanner(ev.status, ev.delta, ev.total);
+            await wait(560);
+          } else await wait(260);
         }
         break;
       }
