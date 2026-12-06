@@ -327,6 +327,14 @@ export const ENEMIES: EnemyDef[] = [
     id: 'boss_flora', name: 'フローラ', description: '塔を愛した庭師。誰も傷つけたくなかったのに、花は夜明けを拒んだ。',
     kind: 'boss', zones: [5], bossFloor: 100, hp: 82, pattern: 'cycle', image: 'images/enemies/boss_flora.png', scale: 1.7,
     stunImmune: true,
+    lines: [
+      { hpBelow: 1, name: 'フローラ', text: '……いきますよ。痛かったら、ごめんなさい。', notFlag: 'final_promise' },
+      { hpBelow: 1, name: 'フローラ', text: '連れて帰る、でしたよね。……なら、私を、超えてください。', requireFlag: 'final_promise' },
+      { hpBelow: 0.75, name: 'ヴァイス', text: '俺は、何度もここで膝をついた。……今度は違う。お前の後ろには、俺がいる。', requireFlag: 'ally_vice' },
+      { hpBelow: 0.5, name: 'フローラ', text: 'まだ、足りません。……もっと、強くなって。もっと、もっと！' },
+      { hpBelow: 0.25, name: 'フローラ', text: '……手が、震える。どうして。……ああ、そうか。私は、あなたに、勝たせたいんだ。', skipTurn: true },
+      { hpBelow: 0.1, name: 'フローラ', text: 'いまです。……迷わないで。', skipTurn: true },
+    ],
     actions: [
       atk('petals', '花びらの舞', 3, 5),
       { id: 'embrace', name: '棘の抱擁', intent: 'special', effects: [{ kind: 'attack', amount: 12 }, { kind: 'status', status: 'thorns', amount: 4, target: 'self' }] },

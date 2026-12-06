@@ -702,3 +702,33 @@ describe('90階の残響（かつてのボス）', () => {
     expect(boss.isEcho(boss.enemies[0])).toBe(false);
   });
 });
+
+describe('100階のフローラ戦', () => {
+  it('戦闘開始・HPの節目で会話が起き、ためらいで1回行動を飛ばす', () => {
+    const gs = newGame(baseStats, ['issen']);
+    gs.setFlag('final_promise', 1);
+    gs.setFlag('ally_vice', 1);
+    const c = new Combat(gs, ['boss_flora'], 'boss', 100, new Random(5));
+    c.start();
+    const open = c.takeEvents().filter((e) => e.t === 'dialogue') as any[];
+    expect(open[0].lines[0].text).toContain('連れて帰る');
+    const f = c.enemies[0];
+    f.hp = Math.floor(f.maxHp * 0.2);
+    (c as any).checkEnd();
+    const mid = c.takeEvents().filter((e) => e.t === 'dialogue') as any[];
+    const texts = mid.flatMap((e) => e.lines.map((l: any) => l.text)).join('');
+    expect(texts).toContain('お前の後ろ');
+    expect(texts).toContain('震える');
+    expect(f.skipNext).toBe(true);
+    const hp = gs.data.hp;
+    c.endTurn();
+    expect(gs.data.hp).toBe(hp); // ためらって、攻撃してこない
+  });
+  it('約束をしていない時は、別の台詞で始まる', () => {
+    const gs = newGame(baseStats, ['issen']);
+    const c = new Combat(gs, ['boss_flora'], 'boss', 100, new Random(5));
+    c.start();
+    const open = c.takeEvents().filter((e) => e.t === 'dialogue') as any[];
+    expect(open[0].lines[0].text).toContain('痛かったら');
+  });
+});

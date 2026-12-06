@@ -51,6 +51,10 @@ export interface EnemyInstance {
   lastActionId: string | null;
   /** 第2形態になっているか */
   enraged?: boolean;
+  /** もう話した会話（EnemyDef.lines の番号） */
+  firedLines?: Set<number>;
+  /** 次の行動を飛ばす（ためらい） */
+  skipNext?: boolean;
 }
 
 /** 戦闘で起きた出来事（View がこれを順番に演出する） */
@@ -79,6 +83,8 @@ export type CombatEvent =
   | { t: 'junk'; count: number }
   /** フローラがカードを使った */
   | { t: 'floraAct'; cardId: string }
+  /** 戦闘中の会話 */
+  | { t: 'dialogue'; lines: { name: string; text: string }[] }
   /** 仲間ヴァイスが斬りかかった */
   | { t: 'viceAct'; target: number }
   /** フローラが手札の1枚の数字を倍にした */
@@ -214,6 +220,7 @@ export class Combat {
     for (const s of this.gs.battleStartStatuses) this.addStatus({ side: 'player' }, s.status, s.amount);
     for (const e of this.enemies) for (const s of e.def.startStatus ?? []) this.addStatus({ side: 'enemy', index: e.index }, s.status, s.amount);
     this.decideIntents();
+    this.checkLines();
     this.startPlayerTurn();
   }
 
@@ -988,6 +995,23 @@ export class Combat {
     this.emit({ t: 'intents' });
   }
 
+  /** 戦闘中の会話：HP が一定以下になったら、ボスや仲間が話す */
+  private checkLines(): void {
+    const said: { name: string; text: string }[] = [];
+    for (const e of this.enemies) {
+      if (e.dead || !e.def.lines) continue;
+      e.def.lines.forEach((l, i) => {
+        if (e.firedLines?.has(i) || e.hp > e.maxHp * l.hpBelow) return;
+        (e.firedLines ??= new Set()).add(i);
+        if (l.requireFlag && !this.gs.getFlag(l.requireFlag)) return;
+        if (l.notFlag && this.gs.getFlag(l.notFlag)) return;
+        said.push({ name: l.name, text: l.text });
+        if (l.skipTurn) e.skipNext = true;
+      });
+    }
+    if (said.length) this.emit({ t: 'dialogue', lines: said });
+  }
+
   /** ボスの第2形態：HP が一定以下になったら、行動を入れ替える */
   private checkEnrage(e: EnemyInstance): void {
     const en = e.def.enrage;
@@ -1025,6 +1049,11 @@ export class Combat {
       this.emit({ t: 'status', target: ref, status: 'stun', delta: -1, total: 0 });
       // 付与したそのターンの終わりにも1減るので、実際に2ターン効かせるために3を付ける
       this.addStatus(ref, 'stunResist', 3);
+      return;
+    }
+    if (e.skipNext) {
+      e.skipNext = false;
+      this.emit({ t: 'enemyAction', index: e.index, name: '……', intent: 'special' });
       return;
     }
     const a = e.nextAction;
@@ -1092,6 +1121,7 @@ export class Combat {
   /** 勝敗判定 */
   private checkEnd(): boolean {
     if (this.phase === 'won' || this.phase === 'lost') return true;
+    this.checkLines();
     if (this.gs.data.hp <= 0) {
       this.phase = 'lost';
       this.emit({ t: 'defeat' });

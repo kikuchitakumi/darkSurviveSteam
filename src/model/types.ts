@@ -231,6 +231,20 @@ export interface EnemyActionDef {
   weight?: number;
 }
 
+/** 戦闘中の会話（HP が一定以下になった時に、ボスや仲間が話す） */
+export interface EnemyLine {
+  /** HP の割合がこれ以下になった時（1 なら戦闘開始時） */
+  hpBelow: number;
+  name: string;
+  text: string;
+  /** この物語の記録（フラグ）がある時だけ */
+  requireFlag?: string;
+  /** この物語の記録（フラグ）が無い時だけ */
+  notFlag?: string;
+  /** 話した後、そのボスの次の行動を1回飛ばす（ためらい） */
+  skipTurn?: boolean;
+}
+
 /** ボスの第2形態（HP が一定以下になると、行動が入れ替わる） */
 export interface EnemyEnrage {
   /** HP の割合がこれ以下になると発動（例: 0.5） */
@@ -265,6 +279,8 @@ export interface EnemyDef {
   stunImmune?: boolean;
   /** ボスの第2形態（任意） */
   enrage?: EnemyEnrage;
+  /** 戦闘中の会話（任意） */
+  lines?: EnemyLine[];
   image: string;
   /** 画面上の表示サイズ倍率（1 = 標準） */
   scale?: number;

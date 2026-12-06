@@ -1262,6 +1262,11 @@ ${t('status.turnsLeft', { n: turns })}` : '') }));
         icon.remove();
         break;
       }
+      case 'dialogue': {
+        for (const l of ev.lines) await ui.msg.say(l.text, { name: l.name });
+        ui.msg.hide();
+        break;
+      }
       case 'viceAct': {
         Audio.play('se_slash');
         const p = { x: this.enemyX(ev.target), y: ENEMY_FOOT_Y - 200 };
