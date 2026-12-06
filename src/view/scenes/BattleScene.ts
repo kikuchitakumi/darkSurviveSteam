@@ -64,7 +64,7 @@ interface EnemyView {
 // 画面レイアウト用の定数
 const HAND_Y = 905; // 手札カードの中心Y
 const PLAY_ZONE = { x: 960, y: 560 };
-const ENEMY_FOOT_Y = 650;
+const ENEMY_FOOT_Y = 585;
 /** 敵画像の基本の高さ（data/enemies.ts の scale が掛かる） */
 const ENEMY_BASE_HEIGHT = 300;
 const DRAW_POS = { x: 360, y: 1000 };
@@ -394,9 +394,13 @@ export class BattleScene {
     f.hpBar.classList.toggle('danger', danger);
     f.forecastLabel.classList.toggle('visible', loss > 0);
     f.forecastLabel.classList.toggle('danger', danger);
-    f.forecastLabel.textContent = danger
-      ? t('forecast.lethal', { n: incoming - s.block })
-      : loss > 0 ? t('forecast.damage', { n: loss, hp: s.hp - loss }) : '';
+    clear(f.forecastLabel);
+    if (loss > 0) {
+      f.forecastLabel.append(
+        h('div.forecast-main', {}, danger ? t('forecast.lethal') : t('forecast.damage', { n: loss })),
+        h('div.forecast-sub', {}, danger ? t('forecast.lethalSub', { n: incoming - s.block }) : t('forecast.after', { hp: s.hp - loss })),
+      );
+    }
   }
 
   private renderBlock(el: HTMLElement, block: number): void {

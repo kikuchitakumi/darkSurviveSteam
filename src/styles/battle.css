@@ -246,4 +246,7 @@
 .forecast-label { display: none; position: absolute; left: calc(100% + 10px); top: 50%; transform: translateY(-50%); font-size: 20px; font-weight: 800; color: #ffb0a0; text-shadow: 0 0 4px #000, 0 2px 2px #000; white-space: nowrap; }
 .forecast-label.visible { display: block; }
 .forecast-label.danger { color: #ff6a5a; }
+.forecast-main { font-size: 20px; line-height: 1.15; }
+.forecast-sub { font-size: 16px; font-weight: 700; color: #f0e4c8; line-height: 1.15; }
+.forecast-label.danger .forecast-sub { color: #ffb0a0; }
 .intent-num.is-block { border-image-source: var(--btn-img); color: #cfe4ff; }
