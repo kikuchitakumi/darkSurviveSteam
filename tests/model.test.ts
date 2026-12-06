@@ -32,6 +32,8 @@ function newGame(stats: Stats = baseStats, deck = getStarterDeck()): GameState {
 function setup(deck: string[], enemies = ['crawler'], stats: Stats = baseStats) {
   const gs = newGame(stats, deck);
   const c = new Combat(gs, enemies, 'normal', 1, new Random(7));
+  // 既存のテストは、日と月の倍率なしで数値を確認する（日と月は、専用のテストで確認）
+  c.celestialEnabled = false;
   c.start();
   c.takeEvents();
   return { gs, c };
@@ -429,6 +431,37 @@ describe('軸を強くするカード', () => {
     c.playCard(uidOf(c, 'bloodletting'), null);
     expect(c.hpLostBattle).toBe(5);
     expect(c.cardNumbers(getCard('pain_power')).damage).toBe(Math.round(5 * 1.5));
+  });
+});
+
+describe('日と月', () => {
+  it('日は攻撃×0.5・魔力×1.5、月はその逆。ターンごとに入れ替わる', () => {
+    const { c } = setup(fill('block'), ['rusted_sentry']);
+    c.celestialEnabled = true;
+    const atk = { amount: 0, scale: 'atk' as const, mult: 4 };
+    const mag = { amount: 0, scale: 'mag' as const, mult: 4 };
+    expect(c.celestial).toBe('sun');
+    const a0 = Math.round(baseStats.atk * 4 * 0.5);
+    const m0 = Math.round(baseStats.mag * 4 * 1.5);
+    expect(c.calcPlayerDamage(atk, null)).toBe(a0);
+    expect(c.calcPlayerDamage(mag, null)).toBe(m0);
+    c.endTurn();
+    expect(c.celestial).toBe('moon');
+    expect(c.calcPlayerDamage(atk, null)).toBe(Math.round(baseStats.atk * 4 * 1.5));
+    expect(c.calcPlayerDamage(mag, null)).toBe(Math.round(baseStats.mag * 4 * 0.5));
+    // 固定ダメージ・アイテムは、日と月の影響を受けない
+    expect(c.calcPlayerDamage({ amount: 5, scale: 'none' }, null)).toBe(5);
+  });
+
+  it('ボス戦は月から始まり、101階は、ずっと日', () => {
+    const gs = newGame(baseStats, fill('block'));
+    const boss = new Combat(gs, ['boss_flesh_warden'], 'boss', 10, new Random(1));
+    expect(boss.celestial).toBe('moon');
+    const secret = new Combat(gs, ['boss_monolith'], 'boss', 101, new Random(1));
+    secret.start();
+    secret.takeEvents();
+    secret.endTurn();
+    expect(secret.celestial).toBe('sun');
   });
 });
 

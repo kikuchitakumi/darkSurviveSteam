@@ -21,6 +21,7 @@
 //   - カードをドラッグ：上に投げると使用／敵の上で離すとその敵に使用
 //   - [1]～[9],[0]：手札のカードを選択　[E]：ターン終了　[Esc]/右クリック：キャンセル
 // =============================================================
+import { BALANCE } from '@/config/balance';
 import { Audio } from '@/core/AudioManager';
 import { getCard } from '@/data/cards';
 import { getItem } from '@/data/items';
@@ -194,7 +195,9 @@ export class BattleScene {
     const panel = h('div.player-panel', {}, [statuses, leader, hpPlate]);
 
     // ---- AP（クリスタルの数で表示） ----
-    this.apOrb = h('div.ap-panel', {}, [h('div.ap-label', {}, 'AP'), h('div.ap-crystals'), h('div.ap-text')]);
+    this.celestialEl = h('div.celestial-badge');
+    this.apOrb = h('div.ap-panel', {}, [h('div.ap-label', {}, 'AP'), h('div.ap-crystals'), h('div.ap-text'), this.celestialEl]);
+    attachTooltip(this.celestialEl, () => ({ title: t('celestial.title'), body: t('celestial.desc') }));
     attachTooltip(this.apOrb, () => ({ title: 'AP', body: t('stat.ap.desc') }));
 
     // ---- 山札・捨て札・廃棄 ----
@@ -527,9 +530,21 @@ ${t('status.turnsLeft', { n: turns })}` : '') }));
     this.endTurnBtn.disabled = c.phase !== 'player';
   }
 
+  private celestialEl!: HTMLElement;
+
+  /** 日と月の表示（いま、どちらか、攻撃・魔力の倍率） */
+  private renderCelestial(): void {
+    const sun = this.combat.celestial === 'sun';
+    const w = BALANCE.CELESTIAL.WEAK;
+    const s = BALANCE.CELESTIAL.STRONG;
+    this.celestialEl.className = `celestial-badge ${sun ? 'sun' : 'moon'}`;
+    this.celestialEl.textContent = `${sun ? '☀' : '☾'} ${t(sun ? 'celestial.sun' : 'celestial.moon')}　${t('celestial.mult', { a: sun ? w : s, m: sun ? s : w })}`;
+  }
+
   /** 手札のカードの「使える/使えない」表示と数値を更新 */
   private refreshHandState(): void {
     this.renderFloraBadge();
+    this.renderCelestial();
     for (const c of this.combat.hand) {
       const el = this.cardEls.get(c.uid);
       if (!el) continue;
@@ -982,6 +997,12 @@ ${t('status.turnsLeft', { n: turns })}` : '') }));
       case 'turnStart':
         Audio.play('se_turn');
         await fx.banner(t('battle.yourTurn'), { sub: t('battle.turn', { n: ev.turn }), cls: 'banner-turn', hold: 350 });
+        break;
+
+      case 'celestial':
+        // 日と月が入れ替わった：表示と、カードの数値を更新する
+        this.renderCelestial();
+        this.refreshHandState();
         break;
 
       case 'enemyTurnStart':

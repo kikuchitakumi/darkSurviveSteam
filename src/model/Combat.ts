@@ -65,6 +65,7 @@ export interface EnemyInstance {
 /** 戦闘で起きた出来事（View がこれを順番に演出する） */
 export type CombatEvent =
   | { t: 'turnStart'; turn: number }
+  | { t: 'celestial'; phase: 'sun' | 'moon' }
   | { t: 'enemyTurnStart' }
   | { t: 'draw'; uids: string[] }
   | { t: 'reshuffle'; count: number }
@@ -178,6 +179,16 @@ export class Combat {
   /** 選択待ちで中断した効果の続き */
   private resume: { card: DeckCard; def: CardDef; rest: Effect[]; target: number | null } | null = null;
 
+  /**
+   * 日と月：プレイヤーのターンごとに入れ替わる。
+   *  日：攻撃力を参照する攻撃 ×0.5 / 魔力を参照する攻撃 ×1.5
+   *  月：その逆（攻撃 ×1.5 / 魔力 ×0.5）
+   * 10階ごとのボス戦は月から始まり、101階の裏ボス戦は、ずっと日の下で戦う。
+   */
+  celestial: 'sun' | 'moon' = 'sun';
+  /** false にすると、日と月の倍率を使わない（テスト用） */
+  celestialEnabled = true;
+
   constructor(
     public readonly gs: GameState,
     enemyIds: string[],
@@ -185,6 +196,7 @@ export class Combat {
     public readonly floor: number,
     private readonly rng: Random,
   ) {
+    this.celestial = kind === 'boss' && floor <= BALANCE.MAX_FLOOR ? 'moon' : 'sun';
     enemyIds.slice(0, BALANCE.MAX_ENEMIES).forEach((id, i) => this.enemies.push(this.createEnemy(id, i)));
     // ボス戦のボスだけが持つ「初見殺し」の特性
     if (kind === 'boss') {
@@ -473,6 +485,15 @@ export class Combat {
     return ((f.amount ?? 0) + mult * this.sourceValue(scale) * (f.xMult ? x : 1)) * (this.doubling ? 2 : 1);
   }
 
+  /** 日と月による、ダメージの倍率（魔力を参照する攻撃と、攻撃力を参照する攻撃だけ） */
+  celestialMult(f: ValueFormula): number {
+    if (!this.celestialEnabled) return 1;
+    const sun = this.celestial === 'sun';
+    if (f.scale === 'mag') return sun ? BALANCE.CELESTIAL.STRONG : BALANCE.CELESTIAL.WEAK;
+    if (f.scale === 'atk' || f.scale === 'strength') return sun ? BALANCE.CELESTIAL.WEAK : BALANCE.CELESTIAL.STRONG;
+    return 1;
+  }
+
   /** プレイヤーの攻撃1回あたりのダメージ（クリティカル前）。筋力は魔力を参照しない攻撃に、魔力強化は魔力を参照する攻撃に乗る */
   calcPlayerDamage(f: ValueFormula, targetIndex: number | null, fromItem = false, x = this.currentX): number {
     const s = this.player.statuses;
@@ -484,6 +505,7 @@ export class Combat {
       if (f.scale === 'mag') dmg += s.spellPower ?? 0;
       else if (f.scale !== 'strength') dmg += (s.strength ?? 0) + (s.turnStrength ?? 0);
     }
+    if (!fromItem) dmg *= this.celestialMult(f);
     if ((s.weak ?? 0) > 0) dmg *= BALANCE.WEAK_MULTIPLIER;
     const t = targetIndex !== null ? this.enemies[targetIndex] : null;
     if (t && (t.statuses.vulnerable ?? 0) > 0) dmg *= BALANCE.VULNERABLE_MULTIPLIER;
@@ -986,7 +1008,10 @@ export class Combat {
   private startPlayerTurn(): void {
     this.turn += 1;
     this.phase = 'player';
+    // 日と月の入れ替え（最初のターンは、そのまま。101階は、ずっと日）
+    if (this.turn > 1 && this.floor <= BALANCE.MAX_FLOOR) this.celestial = this.celestial === 'sun' ? 'moon' : 'sun';
     this.emit({ t: 'turnStart', turn: this.turn });
+    this.emit({ t: 'celestial', phase: this.celestial });
     if (this.player.block > 0) {
       this.player.block = 0;
       this.emit({ t: 'block', target: { side: 'player' }, amount: 0, blockAfter: 0 });

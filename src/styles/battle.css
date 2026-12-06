@@ -295,3 +295,7 @@
 .flora-badge { position: absolute; right: 18px; bottom: 34px; width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; background: rgba(40, 14, 44, 0.92); border: 2px solid #c98ad8; cursor: pointer; z-index: 6; pointer-events: auto; }
 .flora-badge.ready { box-shadow: 0 0 14px #ff8fd0, 0 0 4px #fff inset; animation: floraReady 1.4s ease-in-out infinite; }
 @keyframes floraReady { 50% { transform: scale(1.12); } }
+
+.celestial-badge { margin-top: 6px; padding: 2px 10px; border-radius: 12px; font-size: 16px; font-weight: 800; white-space: nowrap; border: 1px solid; text-shadow: 0 1px 2px #000; }
+.celestial-badge.sun { color: #ffe08a; border-color: #d8a838; background: rgba(60, 40, 6, 0.85); }
+.celestial-badge.moon { color: #c8d8ff; border-color: #6a82d8; background: rgba(14, 20, 50, 0.85); }
