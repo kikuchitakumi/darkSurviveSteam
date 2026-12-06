@@ -34,8 +34,11 @@ export const STORY_BEATS: StoryBeat[] = [
   { floor: 61, id: 'story_goddess', kind: 'event', eventId: 'story_goddess' },
   { floor: 71, id: 'story_shock', kind: 'event', eventId: 'story_shock' },
   { floor: 81, id: 'story_monolith_again', kind: 'event', eventId: 'story_monolith_again' },
+  { floor: 61, id: 'story_flora_bond2', kind: 'event', eventId: 'story_flora_bond2' },
+  { floor: 81, id: 'story_flora_bond3', kind: 'event', eventId: 'story_flora_bond3' },
+  { floor: 91, id: 'story_flora_vanish', kind: 'event', eventId: 'story_flora_vanish' },
   { floor: 91, id: 'story_echoes', kind: 'event', eventId: 'story_echoes' },
-  { floor: 99, id: 'story_flora_final', kind: 'event', eventId: 'story_flora_final' },
+  { floor: 100, id: 'story_flora_final', kind: 'event', eventId: 'story_flora_final' },
 
   // ボスを倒した次の階（11F, 21F, …, 91F）に、塔の加護の祠
   ...[11, 21, 31, 41, 51, 61, 71, 81, 91].map((floor): StoryBeat => ({ floor, id: `boon_${floor}`, kind: 'boon' })),
